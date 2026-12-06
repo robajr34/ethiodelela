@@ -10,7 +10,6 @@ const router = Router();
 router.use('/auth', authRoutes);
 router.use('/properties', propertyRoutes);
 router.use('/categories', categoryRoutes);
-router.use('/uploads', uploadRoutes);
 router.use('/inquiries', inquiryRoutes);
 router.use('/notifications', notificationRoutes);
 
