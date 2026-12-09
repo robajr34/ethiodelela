@@ -42,6 +42,7 @@ const categorySchema = new mongoose.Schema(
 );
 
 categorySchema.index({ parent: 1 });
+categorySchema.index({ isActive: 1, category: 1 });
 
 const categoryModel = mongoose.model("Category", categorySchema);
 

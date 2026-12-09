@@ -16,7 +16,6 @@ const router = Router();
 
 router.get(
   "/setup-status",
-  authRateLimiter,
   userController.getSetupStatus
 );
 

@@ -22,6 +22,10 @@ export const createPropertySchema = z.object({
     .min(1, "Price must be greater than zero."),
   isNegotiable: z.boolean().optional(),
   discount: z.coerce.number().min(0).max(100).optional(),
+  commissionAmount: z.coerce
+    .number({ invalid_type_error: "Commission amount must be a valid number." })
+    .finite("Commission amount must be a valid number.")
+    .min(0, "Commission amount cannot be negative."),
   description: z.string().trim().max(5000).nullable().optional(),
   specifications: z.record(z.string(), z.unknown()).optional(),
   location: propertyLocationSchema,

@@ -33,6 +33,12 @@ export const createCategoryValidator = z.object({
     .optional(),
 });
 
+export const getCategoriesQueryValidator = z
+  .object({
+    includeCounts: z.enum(["true", "false"]).optional(),
+  })
+  .strict();
+
 // UPDATE
 export const updateCategoryValidator = z
   .object({

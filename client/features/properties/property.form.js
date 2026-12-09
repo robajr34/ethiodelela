@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { Lock, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   IMAGE_UPLOAD_CONSTRAINTS,
@@ -76,6 +76,12 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
       ? String(initialProperty.discount)
       : "0"
   );
+  const [commissionAmount, setCommissionAmount] = useState(
+    initialProperty?.commissionAmount !== undefined &&
+      initialProperty?.commissionAmount !== null
+      ? String(initialProperty.commissionAmount)
+      : ""
+  );
   const [isNegotiable, setIsNegotiable] = useState(
     Boolean(initialProperty?.isNegotiable)
   );
@@ -131,7 +137,11 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
       .then((list) => {
         if (active) setCategories(list || []);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) {
+          toast.error(extractApiError(err, "Failed to load categories."));
+        }
+      });
     return () => {
       active = false;
     };
@@ -196,6 +206,8 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
       price: Number(price),
       isNegotiable,
       discount: discount === "" ? 0 : Number(discount),
+      commissionAmount:
+        commissionAmount.trim() === "" ? Number.NaN : Number(commissionAmount),
       isFeatured,
       description: description.trim() || undefined,
       specifications,
@@ -215,6 +227,20 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setServerError("");
+
+    if (isEdit && status === PROPERTY_STATUSES.SOLD) {
+      toast.error(t("properties.soldLockedNotice"));
+      return;
+    }
+
+    if (commissionAmount.trim() === "") {
+      setErrors((prev) => ({
+        ...prev,
+        commissionAmount: "Brokerage commission amount is required (enter 0 or greater).",
+      }));
+      toast.error("Please review the highlighted form fields.");
+      return;
+    }
 
     const payload = buildPayload();
     const schema = isEdit ? updatePropertySchema : createPropertySchema;
@@ -328,7 +354,7 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
       if (Array.isArray(updated?.images)) {
         setExistingImages(updated.images);
       } else {
-        const refreshed = await propertyApi.getPropertyById(initialProperty._id);
+        const refreshed = await propertyApi.getAdminPropertyById(initialProperty._id);
         setExistingImages(refreshed?.images || []);
       }
       toast.success(t("properties.imageReplacedToast"));
@@ -364,11 +390,19 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
     }
   };
 
+  const isSoldLocked = isEdit && status === PROPERTY_STATUSES.SOLD;
+
   return (
     <div className="space-y-6">
       {serverError && (
         <Alert variant="danger" title="Submission Error">
           {serverError}
+        </Alert>
+      )}
+
+      {isSoldLocked && (
+        <Alert variant="warning" title={t("status.sold")}>
+          {t("properties.soldLockedNotice")}
         </Alert>
       )}
 
@@ -485,6 +519,39 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
                   />
                 </FormField>
               </div>
+            </div>
+
+            <div className="rounded-xl border border-[var(--accent)]/35 bg-[var(--accent)]/5 p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>{t("properties.commissionInternalBadge")}</span>
+                </div>
+              </div>
+              <FormField
+                label={t("properties.commission")}
+                htmlFor="prop-commission"
+                required
+                hint={t("properties.commissionHint")}
+                error={errors.commissionAmount}
+              >
+                <Input
+                  id="prop-commission"
+                  type="number"
+                  min="0"
+                  step="any"
+                  disabled={isSoldLocked}
+                  value={commissionAmount}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    if (nextVal !== "" && Number(nextVal) < 0) return;
+                    setCommissionAmount(nextVal);
+                    clearFieldError("commissionAmount");
+                  }}
+                  placeholder="150000"
+                  error={Boolean(errors.commissionAmount)}
+                />
+              </FormField>
             </div>
 
             <div className="flex flex-wrap gap-6">
@@ -807,7 +874,7 @@ export function PropertyForm({ mode = "create", initialProperty = null }) {
           >
             {t("common.cancel")}
           </Button>
-          <Button type="submit" isLoading={submitting}>
+          <Button type="submit" isLoading={submitting} disabled={isSoldLocked}>
             {isEdit ? t("common.update") : t("common.create")}
           </Button>
         </div>

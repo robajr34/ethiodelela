@@ -150,3 +150,6 @@ Implement them in dependency order:
    - `/admin/categories` & `/admin/inquiries`: Manage categories and respond to/update inquiry statuses.
 
 If you'd like, tell me which step you want to start implementing first (for example, **Step 1: fixing and completing the `users`/auth backend**), and we can build it out cleanly.
+
+kingkidus82@gmail.completing
+King@2121

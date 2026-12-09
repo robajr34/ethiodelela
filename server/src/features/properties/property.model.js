@@ -37,6 +37,14 @@ const propertySchema = new mongoose.Schema(
       max: 100,
     },
 
+    // Private brokerage commission (admin-only, excluded from public queries)
+    commissionAmount: {
+      type: Number,
+      default: 0,
+      min: [0, "Commission amount cannot be negative."],
+      select: false,
+    },
+
     // Media
     images: {
       type: [
@@ -197,6 +205,16 @@ propertySchema.index({
   isFeatured: 1,
   status: 1,
   createdAt: -1,
+});
+
+propertySchema.index({
+  status: 1,
+  createdAt: -1,
+});
+
+propertySchema.index({
+  status: 1,
+  soldAt: -1,
 });
 
 // Discounted price virtual

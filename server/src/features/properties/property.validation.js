@@ -6,11 +6,23 @@ export const propertyValidation = {};
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 
 const propertyImageSchema = z.object({
-  url: z.string("Image URL is required.").trim().min(1, "Image URL is required."),
+  url: z
+    .string("Image URL is required.")
+    .trim()
+    .url("Image URL must be a valid URL.")
+    .refine(
+      (val) => /^https?:\/\//i.test(val),
+      "Image URL must use http or https protocol.",
+    ),
   publicId: z
     .string("Image publicId is required.")
     .trim()
-    .min(1, "Image publicId is required."),
+    .min(1, "Image publicId is required.")
+    .max(300, "Image publicId is too long.")
+    .refine(
+      (val) => !val.includes(".."),
+      "Image publicId cannot contain path traversal segments.",
+    ),
 });
 
 const propertyLocationSchema = z.object({
@@ -43,6 +55,11 @@ export const createPropertyValidator = z.object({
     .min(1, "Price must be greater than zero."),
   isNegotiable: z.boolean().optional(),
   discount: z.number().min(0).max(100).optional(),
+  commissionAmount: z
+    .number("Commission amount must be a number.")
+    .finite("Commission amount must be a finite number.")
+    .min(0, "Commission amount cannot be negative.")
+    .optional(),
   images: z
     .array(propertyImageSchema)
     .min(1, "At least one image is required.")
@@ -72,6 +89,11 @@ export const updatePropertyValidator = z.object({
     .optional(),
   isNegotiable: z.boolean().optional(),
   discount: z.number().min(0).max(100).optional(),
+  commissionAmount: z
+    .number("Commission amount must be a number.")
+    .finite("Commission amount must be a finite number.")
+    .min(0, "Commission amount cannot be negative.")
+    .optional(),
   images: z
     .array(propertyImageSchema)
     .max(10, "Maximum 10 images are allowed.")
@@ -107,6 +129,21 @@ export const getPropertiesQueryValidator = z
     "location.region": z.string().trim().min(1).optional(),
     "location.city": z.string().trim().min(1).optional(),
     "location.subCity": z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export const getFeaturedQueryValidator = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(50).default(10),
+  })
+  .strict();
+
+export const getAdminPropertiesQueryValidator = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
+    status: z.enum(["available", "reserved", "sold", "inactive"]).optional(),
+    category: z.string().regex(objectIdRegex, "Invalid category ID.").optional(),
   })
   .strict();
 

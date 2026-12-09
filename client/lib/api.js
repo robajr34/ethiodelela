@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from "@/constants/routes.constants";
 let inMemoryAccessToken = null;
 let sessionExpiredHandler = null;
 let activeRefreshPromise = null;
+let lastSuccessfulRefreshAt = 0;
 
 export function setAccessToken(token) {
   inMemoryAccessToken = token || null;
@@ -16,6 +17,10 @@ export function getAccessToken() {
 
 export function setSessionExpiredHandler(handler) {
   sessionExpiredHandler = typeof handler === "function" ? handler : null;
+}
+
+export function getLastSuccessfulRefreshAt() {
+  return lastSuccessfulRefreshAt;
 }
 
 export const api = axios.create({
@@ -41,13 +46,15 @@ api.interceptors.request.use(
       config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
+
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 /**
- * Single-flight refresh helper preventing simultaneous duplicate POST /auth/refresh calls.
+ * Refresh access token.
+ * Multiple simultaneous calls share one refresh request.
  */
 export async function performSingleFlightRefresh() {
   if (!activeRefreshPromise) {
@@ -55,11 +62,19 @@ export async function performSingleFlightRefresh() {
       .post(API_ENDPOINTS.AUTH.REFRESH)
       .then((response) => {
         const nextToken = response.data?.data?.accessToken || null;
+
+        if (!nextToken) {
+          throw new Error("Access token missing from refresh response.");
+        }
+
         setAccessToken(nextToken);
+        lastSuccessfulRefreshAt = Date.now();
+
         return nextToken;
       })
       .catch((error) => {
         setAccessToken(null);
+        lastSuccessfulRefreshAt = 0;
         throw error;
       })
       .finally(() => {
@@ -78,7 +93,7 @@ api.interceptors.response.use(
     const requestUrl = originalRequest?.url || "";
 
     const isAuthBypassUrl = Array.from(PUBLIC_AUTH_PATHS).some((path) =>
-      requestUrl.includes(path)
+      requestUrl.includes(path),
     );
 
     if (
@@ -88,23 +103,28 @@ api.interceptors.response.use(
       !isAuthBypassUrl
     ) {
       originalRequest._retry = true;
+
       try {
         const nextToken = await performSingleFlightRefresh();
-        if (nextToken) {
-          originalRequest.headers = originalRequest.headers || {};
-          originalRequest.headers.Authorization = `Bearer ${nextToken}`;
-          return api(originalRequest);
-        }
+
+        originalRequest.headers = originalRequest.headers || {};
+
+        originalRequest.headers.Authorization = `Bearer ${nextToken}`;
+
+        return api(originalRequest);
       } catch (refreshError) {
+        setAccessToken(null);
+
         if (sessionExpiredHandler) {
           sessionExpiredHandler();
         }
+
         return Promise.reject(refreshError);
       }
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

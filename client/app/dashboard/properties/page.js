@@ -82,7 +82,11 @@ export default function DashboardPropertiesPage() {
       .then((list) => {
         if (active) setCategories(list || []);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) {
+          toast.error(extractApiError(err, "Failed to load category filter options."));
+        }
+      });
     return () => {
       active = false;
     };
@@ -154,8 +158,17 @@ export default function DashboardPropertiesPage() {
       key: "price",
       header: t("properties.price"),
       render: (row) => (
-        <span className="font-medium text-[var(--text)] whitespace-nowrap">
+        <span className="font-medium text-[var(--text)] whitespace-nowrap tabular-nums">
           {formatPriceETB(row.price)}
+        </span>
+      ),
+    },
+    {
+      key: "commissionAmount",
+      header: "Commission",
+      render: (row) => (
+        <span className="text-xs font-medium text-[var(--accent)] whitespace-nowrap tabular-nums">
+          {formatPriceETB(row.commissionAmount ?? 0)}
         </span>
       ),
     },

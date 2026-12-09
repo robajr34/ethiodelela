@@ -8,6 +8,8 @@ import {
 } from "../../middlewares/upload.middleware.js";
 import {
   createPropertyValidator,
+  getAdminPropertiesQueryValidator,
+  getFeaturedQueryValidator,
   getPropertiesQueryValidator,
   propertyIdParamValidator,
   removePropertyImageRequestSchema,
@@ -26,7 +28,11 @@ router.get(
   propertyController.getProperties,
 );
 
-router.get("/featured", propertyController.getFeaturedProperties);
+router.get(
+  "/featured",
+  validate({ query: getFeaturedQueryValidator }),
+  propertyController.getFeaturedProperties,
+);
 
 // ==================== ADMIN ROUTES ====================
 
@@ -34,6 +40,7 @@ router.get(
   "/admin/all",
   authenticate,
   authorize("admin"),
+  validate({ query: getAdminPropertiesQueryValidator }),
   propertyController.getAdminProperties,
 );
 
@@ -42,6 +49,14 @@ router.get(
   authenticate,
   authorize("admin"),
   propertyController.getDashboardStatistics,
+);
+
+router.get(
+  "/admin/:propertyId",
+  authenticate,
+  authorize("admin"),
+  validate({ params: propertyIdParamValidator }),
+  propertyController.getAdminPropertyById,
 );
 
 router.post(

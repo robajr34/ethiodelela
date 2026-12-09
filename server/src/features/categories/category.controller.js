@@ -5,7 +5,10 @@ import categoryService from "./category.service.js";
 const categoryController = {
   async getCategories(req, res, next) {
     try {
-      const categories = await categoryService.getCategories();
+      const includeCounts =
+        (req.validated?.query?.includeCounts ?? req.query?.includeCounts) ===
+        "true";
+      const categories = await categoryService.getCategories({ includeCounts });
       sendResponse(res, 200, null, categories);
     } catch (err) {
       next(err);

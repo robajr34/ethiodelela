@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ui";
 
 export function PropertyGallery({ images = [], propertyName = "Property" }) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [failedIndices, setFailedIndices] = useState({});
 
   if (!Array.isArray(images) || images.length === 0) {
     return (
@@ -18,7 +19,9 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
     );
   }
 
-  const activeImage = images[selectedIndex] || images[0];
+  const safeIndex = selectedIndex < images.length ? selectedIndex : 0;
+  const activeImage = images[safeIndex] || images[0];
+  const isActiveBroken = Boolean(failedIndices[safeIndex]);
 
   const handlePrev = () => {
     setSelectedIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
@@ -28,17 +31,29 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
     setSelectedIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1));
   };
 
+  const markFailed = (idx) => {
+    setFailedIndices((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+  };
+
   return (
     <div className="space-y-3">
       <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]">
-        <Image
-          src={activeImage.url}
-          alt={`${propertyName} — photo ${selectedIndex + 1}`}
-          fill
-          priority
-          sizes="(max-width: 1024px) 100vw, 66vw"
-          className="object-cover"
-        />
+        {isActiveBroken ? (
+          <div className="flex h-full w-full flex-col items-center justify-center text-[var(--text-secondary)]">
+            <Building2 className="h-12 w-12 opacity-40" />
+            <p className="mt-2 text-xs">Image unavailable</p>
+          </div>
+        ) : (
+          <Image
+            src={activeImage.url}
+            alt={`${propertyName} — photo ${safeIndex + 1}`}
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 66vw"
+            onError={() => markFailed(safeIndex)}
+            className="object-cover"
+          />
+        )}
         {images.length > 1 && (
           <>
             <div className="absolute left-3 top-1/2 -translate-y-1/2">
@@ -74,20 +89,27 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
               onClick={() => setSelectedIndex(idx)}
               aria-label={`View photo ${idx + 1}`}
               className={cn(
-                "relative aspect-[16/10] overflow-hidden rounded-lg border transition-all cursor-pointer",
-                idx === selectedIndex
+                "relative aspect-[16/10] cursor-pointer overflow-hidden rounded-lg border bg-[var(--surface-muted)] transition-all",
+                idx === safeIndex
                   ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20"
                   : "border-[var(--border)] opacity-75 hover:opacity-100"
               )}
             >
-              <Image
-                src={image.url}
-                alt={`${propertyName} thumbnail ${idx + 1}`}
-                fill
-                loading="lazy"
-                sizes="140px"
-                className="object-cover"
-              />
+              {failedIndices[idx] ? (
+                <div className="flex h-full w-full items-center justify-center text-[var(--text-secondary)]">
+                  <Building2 className="h-4 w-4 opacity-40" />
+                </div>
+              ) : (
+                <Image
+                  src={image.url}
+                  alt={`${propertyName} thumbnail ${idx + 1}`}
+                  fill
+                  loading="lazy"
+                  sizes="140px"
+                  onError={() => markFailed(idx)}
+                  className="object-cover"
+                />
+              )}
             </button>
           ))}
         </div>

@@ -3,6 +3,7 @@ export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { Breadcrumb } from "./Breadcrumb";
 export { Button, IconButton } from "./Button";
+export { CallNowButton } from "./CallNowButton";
 export {
   Card,
   CardContent,

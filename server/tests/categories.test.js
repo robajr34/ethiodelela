@@ -4,13 +4,15 @@ import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 
-const [{ default: Category }, helpers] = await Promise.all([
+const [{ default: Category }, { default: Property }, helpers] = await Promise.all([
   import("../src/features/categories/category.model.js"),
+  import("../src/features/properties/property.model.js"),
   import("./helpers/testHelpers.js"),
 ]);
 
 const {
   apiRequest,
+  buildPropertyPayload,
   clearTestDB,
   connectTestDB,
   createTestCategoryDirect,
@@ -64,6 +66,26 @@ describe("Categories API (/api/v1/categories)", () => {
       assert.equal(res.data.data.length, 2);
       const names = res.data.data.map((c) => c.category).sort();
       assert.deepEqual(names, ["Apartments", "Villas"]);
+    });
+    it("returns 200 with availableCount when includeCounts=true", async () => {
+      const apt = await createTestCategoryDirect({ category: "Apartments" });
+      const land = await createTestCategoryDirect({ category: "Land" });
+
+      await Property.create([
+        buildPropertyPayload(apt._id, { status: "available" }),
+        buildPropertyPayload(apt._id, { status: "available" }),
+        buildPropertyPayload(apt._id, { status: "sold" }),
+      ]);
+
+      const res = await apiRequest(
+        baseUrl,
+        "/api/v1/categories?includeCounts=true",
+      );
+
+      assert.equal(res.status, 200);
+      const byId = new Map(res.data.data.map((c) => [c._id, c]));
+      assert.equal(byId.get(apt._id.toString()).availableCount, 2);
+      assert.equal(byId.get(land._id.toString()).availableCount, 0);
     });
   });
 
@@ -233,6 +255,47 @@ describe("Categories API (/api/v1/categories)", () => {
 
       assert.equal(res.status, 404);
       assert.equal(res.data.code, "CATEGORY_NOT_FOUND");
+    });
+
+    it("updates parent category and rejects self-parenting or nonexistent parent", async () => {
+      const { res: authRes } = await signupTestUser(baseUrl);
+      const token = authRes.data.data.accessToken;
+      const parentCat = await createTestCategoryDirect({ category: "Residential" });
+      const childCat = await createTestCategoryDirect({ category: "Villas" });
+
+      const selfRes = await apiRequest(
+        baseUrl,
+        `/api/v1/categories/${childCat._id}`,
+        {
+          method: "PATCH",
+          token,
+          body: { parent: childCat._id.toString() },
+        },
+      );
+      assert.equal(selfRes.status, 400);
+
+      const missingParentRes = await apiRequest(
+        baseUrl,
+        `/api/v1/categories/${childCat._id}`,
+        {
+          method: "PATCH",
+          token,
+          body: { parent: new mongoose.Types.ObjectId().toString() },
+        },
+      );
+      assert.equal(missingParentRes.status, 404);
+
+      const okRes = await apiRequest(
+        baseUrl,
+        `/api/v1/categories/${childCat._id}`,
+        {
+          method: "PATCH",
+          token,
+          body: { parent: parentCat._id.toString() },
+        },
+      );
+      assert.equal(okRes.status, 200);
+      assert.equal(okRes.data.data.parent, parentCat._id.toString());
     });
 
     it("[SECURITY] Unauthenticated PATCH /api/v1/categories/:id should be rejected with 401", async () => {

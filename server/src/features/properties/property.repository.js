@@ -5,17 +5,31 @@ const create = async (data) => {
   return await Property.create(data);
 };
 
-// Find property by ID
+// Find property by ID (public: excludes private commissionAmount)
 const findById = async (id) => {
-  return await Property.findById(id).populate("category").lean();
+  return await Property.findById(id)
+    .select("-commissionAmount")
+    .populate("category")
+    .lean();
 };
 
-// Find one property using custom filters
+// Find property by ID for admin (includes private commissionAmount)
+const findByIdForAdmin = async (id) => {
+  return await Property.findById(id)
+    .select("+commissionAmount")
+    .populate("category")
+    .lean();
+};
+
+// Find one property using custom filters (public: excludes commissionAmount)
 const findOne = async (filter) => {
-  return await Property.findOne(filter).populate("category").lean();
+  return await Property.findOne(filter)
+    .select("-commissionAmount")
+    .populate("category")
+    .lean();
 };
 
-// Find multiple properties with pagination
+// Find multiple properties with pagination (public: excludes commissionAmount)
 const findMany = async (filter = {}, options = {}) => {
   const { page = 1, limit = 10, sort = { createdAt: -1 } } = options;
 
@@ -23,6 +37,7 @@ const findMany = async (filter = {}, options = {}) => {
 
   const [properties, total] = await Promise.all([
     Property.find(filter)
+      .select("-commissionAmount")
       .populate("category")
       .sort(sort)
       .skip(skip)
@@ -45,32 +60,90 @@ const findMany = async (filter = {}, options = {}) => {
   };
 };
 
-// Find featured properties
+// Find multiple properties for admin (includes commissionAmount)
+const findManyForAdmin = async (filter = {}, options = {}) => {
+  const { page = 1, limit = 10, sort = { createdAt: -1 } } = options;
+
+  const skip = (page - 1) * limit;
+
+  const [properties, total] = await Promise.all([
+    Property.find(filter)
+      .select("+commissionAmount")
+      .populate("category")
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    Property.countDocuments(filter),
+  ]);
+
+  return {
+    properties,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+      hasNextPage: page * limit < total,
+      hasPrevPage: page > 1,
+    },
+  };
+};
+
+// Find featured properties (public: excludes commissionAmount)
 const findFeatured = async (limit = 10) => {
   return await Property.find({
     isFeatured: true,
     status: "available",
   })
+    .select("-commissionAmount")
     .populate("category")
     .sort({ createdAt: -1 })
     .limit(limit)
     .lean();
 };
 
-// Update property by ID
+// Update property by ID (admin)
 const updateById = async (id, data) => {
   return await Property.findByIdAndUpdate(id, data, {
-    new: true,
+    returnDocument: "after",
     runValidators: true,
-  }).populate("category");
+  })
+    .select("+commissionAmount")
+    .populate("category");
+};
+
+// Atomically transition an eligible property to sold exactly once
+const markSold = async (id, soldAt = new Date()) => {
+  return await Property.findOneAndUpdate(
+    {
+      _id: id,
+      status: { $in: ["available", "reserved"] },
+    },
+    {
+      $set: {
+        status: "sold",
+        soldAt,
+      },
+    },
+    {
+      returnDocument: "after",
+      runValidators: true,
+    },
+  )
+    .select("+commissionAmount")
+    .populate("category");
 };
 
 // Update property using a filter
 const updateOne = async (filter, data) => {
   return await Property.findOneAndUpdate(filter, data, {
-    new: true,
+    returnDocument: "after",
     runValidators: true,
-  }).populate("category");
+  })
+    .select("+commissionAmount")
+    .populate("category");
 };
 
 // Delete property permanently
@@ -184,7 +257,7 @@ const incrementField = async (id, field, value = 1) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
     },
   );
 };
@@ -258,10 +331,13 @@ const getStatistics = async () => {
 const propertyRepository = {
   create,
   findById,
+  findByIdForAdmin,
   findOne,
   findMany,
+  findManyForAdmin,
   findFeatured,
   updateById,
+  markSold,
   updateOne,
   deleteById,
   addImages,

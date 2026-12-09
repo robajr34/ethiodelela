@@ -222,10 +222,13 @@ export function PropertyListClient({
                 syncUrl({ category: e.target.value, page: 1 });
               }}
               placeholder="All categories"
-              options={categories.map((c) => ({
-                value: c._id,
-                label: c.category,
-              }))}
+              emptyMessage="No categories available"
+              options={categories
+                .filter((c) => c && c._id && c.isActive !== false)
+                .map((c) => ({
+                  value: String(c._id),
+                  label: c.category,
+                }))}
             />
           )}
 

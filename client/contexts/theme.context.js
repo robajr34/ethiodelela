@@ -21,43 +21,32 @@ const subscribeTheme = (callback) => {
   window.addEventListener("storage", onStorage);
   window.addEventListener(THEME_EVENT, onCustom);
 
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  media.addEventListener("change", onCustom);
-
   return () => {
     window.removeEventListener("storage", onStorage);
     window.removeEventListener(THEME_EVENT, onCustom);
-    media.removeEventListener("change", onCustom);
   };
 };
 
 const getThemeSnapshot = () => {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEYS.THEME);
-    return VALID_THEMES.has(stored) ? stored : THEME_OPTIONS.SYSTEM;
+    return VALID_THEMES.has(stored) ? stored : THEME_OPTIONS.LIGHT;
   } catch {
-    return THEME_OPTIONS.SYSTEM;
+    return THEME_OPTIONS.LIGHT;
   }
 };
 
 const getServerThemeSnapshot = () => THEME_OPTIONS.LIGHT;
 
-const resolveIsDark = (theme) => {
-  if (theme === THEME_OPTIONS.DARK) return true;
-  if (theme === THEME_OPTIONS.LIGHT) return false;
-  if (typeof window === "undefined") return false;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches;
-};
-
 export function ThemeProvider({ children }) {
   const theme = useSyncExternalStore(
     subscribeTheme,
     getThemeSnapshot,
-    getServerThemeSnapshot
+    getServerThemeSnapshot,
   );
 
   useEffect(() => {
-    const isDark = resolveIsDark(theme);
+    const isDark = theme === THEME_OPTIONS.DARK;
     document.documentElement.classList.toggle("dark", isDark);
   }, [theme]);
 
@@ -71,8 +60,14 @@ export function ThemeProvider({ children }) {
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    const nextTheme =
+      theme === THEME_OPTIONS.DARK ? THEME_OPTIONS.LIGHT : THEME_OPTIONS.DARK;
+    setTheme(nextTheme);
+  }, [setTheme, theme]);
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

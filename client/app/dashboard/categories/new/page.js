@@ -45,7 +45,11 @@ export default function NewCategoryPage() {
       .then((list) => {
         if (active) setCategories(list || []);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) {
+          toast.error(extractApiError(err, "Failed to load parent categories."));
+        }
+      });
     return () => {
       active = false;
     };

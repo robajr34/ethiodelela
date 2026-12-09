@@ -38,6 +38,13 @@ const propertyApi = {
     return response.data?.data;
   },
 
+  async getAdminPropertyById(propertyId) {
+    const response = await api.get(
+      API_ENDPOINTS.PROPERTIES.ADMIN_DETAIL(propertyId)
+    );
+    return response.data?.data;
+  },
+
   async getDashboardStatistics() {
     const response = await api.get(API_ENDPOINTS.PROPERTIES.ADMIN_STATISTICS);
     return response.data?.data;

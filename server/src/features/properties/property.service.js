@@ -1,5 +1,7 @@
+import mongoose from "mongoose";
 import propertyRepository from "./property.repository.js";
 import categoryRepo from "../categories/category.repository.js";
+import env from "../../configs/env.js";
 import AppError from "../../utils/appError.js";
 import {
   cleanupCloudinaryImages,
@@ -7,6 +9,14 @@ import {
   uploadPropertyImageBuffer,
 } from "../../configs/cloudinary.js";
 import { MAX_IMAGES_PER_PROPERTY } from "../../middlewares/upload.middleware.js";
+
+const assertValidPropertyId = (propertyId) => {
+  if (!mongoose.Types.ObjectId.isValid(propertyId)) {
+    throw new AppError("Invalid property ID.", 400, {
+      code: "INVALID_ID",
+    });
+  }
+};
 
 // Allowed fields for property updates
 const allowedUpdateFields = [
@@ -18,6 +28,7 @@ const allowedUpdateFields = [
   "description",
   "specifications",
   "discount",
+  "commissionAmount",
   "location",
   "additionalFeatures",
   "isFeatured",
@@ -32,6 +43,7 @@ const allowedCreateFields = [
   "description",
   "specifications",
   "discount",
+  "commissionAmount",
   "location",
   "additionalFeatures",
   "isFeatured",
@@ -62,6 +74,7 @@ const createProperty = async (data) => {
 
 // Get property by ID
 const getPropertyById = async (propertyId) => {
+  assertValidPropertyId(propertyId);
   const property = await propertyRepository.findById(propertyId);
 
   if (!property || property.status === "inactive") {
@@ -78,6 +91,13 @@ const getProperties = async (filter = {}, options = {}) => {
     status: "available",
   };
 
+  if (query.category && typeof query.category === "string") {
+    const childIds = await categoryRepo.findChildIds(query.category);
+    if (childIds.length > 0) {
+      query.category = { $in: [query.category, ...childIds] };
+    }
+  }
+
   return await propertyRepository.findMany(query, options);
 };
 
@@ -88,11 +108,23 @@ const getFeaturedProperties = async (limit = 10) => {
 
 // Get all properties for admin dashboard
 const getAdminProperties = async (filter = {}, options = {}) => {
-  return await propertyRepository.findMany(filter, options);
+  return await propertyRepository.findManyForAdmin(filter, options);
+};
+
+// Get single property by ID for admin (includes inactive/sold and commissionAmount)
+const getAdminPropertyById = async (propertyId) => {
+  const property = await propertyRepository.findByIdForAdmin(propertyId);
+
+  if (!property) {
+    throw new AppError("Property not found.", 404);
+  }
+
+  return property;
 };
 
 // Update property
 const updateProperty = async (propertyId, data) => {
+  assertValidPropertyId(propertyId);
   const property = await propertyRepository.findById(propertyId);
 
   if (!property) {
@@ -141,6 +173,7 @@ const updateProperty = async (propertyId, data) => {
 
 // Change property status
 const updatePropertyStatus = async (propertyId, newStatus) => {
+  assertValidPropertyId(propertyId);
   const property = await propertyRepository.findById(propertyId);
 
   if (!property) {
@@ -161,19 +194,28 @@ const updatePropertyStatus = async (propertyId, newStatus) => {
     );
   }
 
-  const updateData = {
-    status: newStatus,
-  };
-
   if (newStatus === "sold") {
-    updateData.soldAt = new Date();
+    const soldProperty = await propertyRepository.markSold(
+      propertyId,
+      new Date(),
+    );
+    if (!soldProperty) {
+      throw new AppError(
+        "Property has already been sold or cannot transition to sold.",
+        400,
+      );
+    }
+    return soldProperty;
   }
 
-  return await propertyRepository.updateById(propertyId, updateData);
+  return await propertyRepository.updateById(propertyId, {
+    status: newStatus,
+  });
 };
 
 // Delete property
 const deleteProperty = async (propertyId) => {
+  assertValidPropertyId(propertyId);
   const property = await propertyRepository.findById(propertyId);
 
   if (!property) {
@@ -184,7 +226,22 @@ const deleteProperty = async (propertyId) => {
     throw new AppError("Sold properties cannot be deleted.", 400);
   }
 
-  return await propertyRepository.deleteById(propertyId);
+  const deleted = await propertyRepository.deleteById(propertyId);
+
+  const publicIds = Array.isArray(property.images)
+    ? property.images.map((img) => img?.publicId).filter(Boolean)
+    : [];
+  const hasCloudinaryConfig = Boolean(
+    (env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME) &&
+      (env.CLOUDINARY_API_KEY || process.env.CLOUDINARY_API_KEY) &&
+      (env.CLOUDINARY_API_SECRET || process.env.CLOUDINARY_API_SECRET),
+  );
+
+  if (deleted && publicIds.length > 0 && hasCloudinaryConfig) {
+    await cleanupCloudinaryImages(publicIds);
+  }
+
+  return deleted;
 };
 
 // Increment property statistics
@@ -227,15 +284,6 @@ const checkPropertyExists = async (propertyId) => {
 
 // Upload one or more images to a property
 const uploadPropertyImages = async (propertyId, files) => {
-  console.log({
-    filesCount: files.length,
-    files: files.map((file) => ({
-      name: file.originalname,
-      mimetype: file.mimetype,
-      size: file.size,
-      hasBuffer: Buffer.isBuffer(file.buffer),
-    })),
-  });
   if (!Array.isArray(files) || files.length === 0) {
     throw new AppError("At least one image file is required.", 400, {
       code: "IMAGES_REQUIRED",
@@ -419,6 +467,7 @@ const propertyService = {
   getProperties,
   getFeaturedProperties,
   getAdminProperties,
+  getAdminPropertyById,
   updateProperty,
   updatePropertyStatus,
   deleteProperty,

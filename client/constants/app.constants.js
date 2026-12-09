@@ -1,12 +1,11 @@
-export const SITE_NAME = "EthioDelala";
+export const SITE_NAME = "Abera Delela";
 export const SITE_TAGLINE = "Trusted Ethiopian Property Brokerage";
 export const SITE_DESCRIPTION =
   "Browse verified residential homes, apartments, villas, land, and commercial properties across Ethiopia with direct broker guidance.";
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ;
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const SUPPORTED_LANGUAGES = Object.freeze({
   EN: "en",
@@ -16,12 +15,11 @@ export const SUPPORTED_LANGUAGES = Object.freeze({
 export const THEME_OPTIONS = Object.freeze({
   LIGHT: "light",
   DARK: "dark",
-  SYSTEM: "system",
 });
 
 export const STORAGE_KEYS = Object.freeze({
-  THEME: "ethiodelala_theme",
-  LANGUAGE: "ethiodelala_language",
+  THEME: "aberaDelela_theme",
+  LANGUAGE: "aberaDelela_language",
 });
 
 export const PAGINATION_DEFAULTS = Object.freeze({
@@ -57,10 +55,26 @@ export const IMAGE_UPLOAD_CONSTRAINTS = Object.freeze({
   ACCEPTED_MIME_TYPES: ["image/jpeg", "image/jpg", "image/png", "image/webp"],
 });
 
+const cleanContactEnv = (value, fallback) => {
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  return trimmed || fallback;
+};
+
 export const BROKER_CONTACT = Object.freeze({
-  PHONE: process.env.NEXT_PUBLIC_BROKER_PHONE || "+251 911 000 000",
-  EMAIL: process.env.NEXT_PUBLIC_BROKER_EMAIL || "contact@ethiodelala.com",
-  OFFICE:
-    process.env.NEXT_PUBLIC_BROKER_OFFICE ||
-    "Bole Medhanialem, Addis Ababa, Ethiopia",
+  FULL_NAME: cleanContactEnv(
+    process.env.NEXT_PUBLIC_BROKER_FULL_NAME,
+    "Abera Hunde"
+  ),
+  PHONE: cleanContactEnv(
+    process.env.NEXT_PUBLIC_BROKER_PHONE,
+    "+251911776666"
+  ),
+  EMAIL: cleanContactEnv(
+    process.env.NEXT_PUBLIC_BROKER_EMAIL,
+    "Berhanseyoum12@gmail.com"
+  ),
+  OFFICE: cleanContactEnv(
+    process.env.NEXT_PUBLIC_BROKER_OFFICE,
+    "CMC, Addis Ababa, Ethiopia"
+  ),
 });

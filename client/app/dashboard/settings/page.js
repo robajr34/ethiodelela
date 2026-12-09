@@ -86,10 +86,6 @@ export default function DashboardSettingsPage() {
               options={[
                 { value: THEME_OPTIONS.LIGHT, label: t("settings.themeLight") },
                 { value: THEME_OPTIONS.DARK, label: t("settings.themeDark") },
-                {
-                  value: THEME_OPTIONS.SYSTEM,
-                  label: t("settings.themeSystem"),
-                },
               ]}
             />
           </div>

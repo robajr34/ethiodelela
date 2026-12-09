@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, Mail, MapPin, Phone, Tag } from "lucide-react";
+import { Check, Mail, MapPin, Phone, Tag, UserRound } from "lucide-react";
 import { BROKER_CONTACT, SITE_NAME, SITE_URL } from "@/constants/app.constants";
 import { PUBLIC_ROUTES } from "@/constants/routes.constants";
 import {
   fetchPublicProperties,
-  fetchPublicPropertyById,
+  fetchPublicPropertyByIdResult,
 } from "@/lib/server-api";
 import {
   buildPropertySlug,
   extractPropertyIdFromSlug,
   formatLocation,
+  formatPhoneForTel,
   formatPriceETB,
 } from "@/utils/format.utils";
 import { formatDate } from "@/utils/date.utils";
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui";
 import { PropertyGallery } from "@/components/public/PropertyGallery";
 import { PropertyCard } from "@/components/public/PropertyCard";
+import { PropertyDetailErrorState } from "@/components/public/PropertyDetailErrorState";
 import { InquiryForm } from "@/features/inquiries/inquiry.form";
 
 export const dynamic = "force-dynamic";
@@ -31,11 +33,15 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const propertyId = extractPropertyIdFromSlug(slug);
-  const property = await fetchPublicPropertyById(propertyId);
+  const propertyResult = await fetchPublicPropertyByIdResult(propertyId);
+  const property = propertyResult.data;
 
   if (!property) {
     return {
-      title: "Property Not Found",
+      title:
+        propertyResult.status === "not_found"
+          ? "Property Not Found"
+          : "Property Details",
     };
   }
 
@@ -78,11 +84,24 @@ const STATUS_BADGE = {
 export default async function PropertyDetailPage({ params }) {
   const { slug } = await params;
   const propertyId = extractPropertyIdFromSlug(slug);
-  const property = await fetchPublicPropertyById(propertyId);
+  const propertyResult = await fetchPublicPropertyByIdResult(propertyId);
 
-  if (!property) {
+  if (propertyResult.status === "not_found") {
     notFound();
   }
+
+  if (propertyResult.status === "error" || !propertyResult.data) {
+    return <PropertyDetailErrorState message={propertyResult.error} />;
+  }
+
+  const property = propertyResult.data;
+  const phoneHref = formatPhoneForTel(BROKER_CONTACT.PHONE);
+  const hasBrokerContact = Boolean(
+    BROKER_CONTACT.FULL_NAME ||
+      phoneHref ||
+      BROKER_CONTACT.EMAIL ||
+      BROKER_CONTACT.OFFICE
+  );
 
   const categoryId = property.category?._id || property.category;
   const relatedData = categoryId
@@ -131,7 +150,9 @@ export default async function PropertyDetailPage({ params }) {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
       />
 
       <div className="mb-6">
@@ -287,35 +308,49 @@ export default async function PropertyDetailPage({ params }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Direct Broker Contact</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm text-[var(--text-secondary)]">
-              <p className="flex items-center gap-2.5 text-[var(--text)]">
-                <Phone className="h-4 w-4 text-[var(--accent)]" />
-                <a
-                  href={`tel:${BROKER_CONTACT.PHONE.replace(/\s+/g, "")}`}
-                  className="hover:underline"
-                >
-                  {BROKER_CONTACT.PHONE}
-                </a>
-              </p>
-              <p className="flex items-center gap-2.5 text-[var(--text)]">
-                <Mail className="h-4 w-4 text-[var(--accent)]" />
-                <a
-                  href={`mailto:${BROKER_CONTACT.EMAIL}`}
-                  className="hover:underline"
-                >
-                  {BROKER_CONTACT.EMAIL}
-                </a>
-              </p>
-              <p className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                <span>{BROKER_CONTACT.OFFICE}</span>
-              </p>
-            </CardContent>
-          </Card>
+          {hasBrokerContact && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Direct Broker Contact</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm text-[var(--text-secondary)]">
+                {BROKER_CONTACT.FULL_NAME && (
+                  <p className="flex items-center gap-2.5 font-medium text-[var(--text)]">
+                    <UserRound className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <span>{BROKER_CONTACT.FULL_NAME}</span>
+                  </p>
+                )}
+                {phoneHref && (
+                  <p className="flex items-center gap-2.5 text-[var(--text)]">
+                    <Phone className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <a
+                      href={`tel:${phoneHref}`}
+                      className="hover:underline"
+                    >
+                      {BROKER_CONTACT.PHONE}
+                    </a>
+                  </p>
+                )}
+                {BROKER_CONTACT.EMAIL && (
+                  <p className="flex items-center gap-2.5 text-[var(--text)]">
+                    <Mail className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <a
+                      href={`mailto:${BROKER_CONTACT.EMAIL}`}
+                      className="break-all hover:underline"
+                    >
+                      {BROKER_CONTACT.EMAIL}
+                    </a>
+                  </p>
+                )}
+                {BROKER_CONTACT.OFFICE && (
+                  <p className="flex items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <span>{BROKER_CONTACT.OFFICE}</span>
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </aside>
       </div>
 

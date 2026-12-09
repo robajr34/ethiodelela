@@ -21,7 +21,7 @@ export default function EditPropertyPage() {
     if (!id) return undefined;
     let active = true;
     propertyApi
-      .getPropertyById(id)
+      .getAdminPropertyById(id)
       .then((data) => {
         if (active) setProperty(data);
       })

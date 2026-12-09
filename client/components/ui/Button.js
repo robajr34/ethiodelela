@@ -5,13 +5,13 @@ import { LoadingSpinner } from "./LoadingSpinner";
 
 const BUTTON_VARIANTS = {
   primary:
-    "bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] border border-transparent",
+    "bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] border border-transparent shadow-[0_1px_2px_rgba(23,43,53,0.12)]",
   accent:
-    "bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] border border-transparent",
+    "bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] border border-transparent shadow-[0_1px_2px_rgba(23,43,53,0.12)]",
   secondary:
     "bg-[var(--surface-muted)] text-[var(--text)] hover:bg-[var(--border)] border border-[var(--border)]",
   outline:
-    "bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] hover:bg-[var(--surface-muted)]",
+    "bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] hover:bg-[var(--surface-muted)] hover:border-[var(--primary)]/30",
   ghost:
     "bg-transparent text-[var(--text)] hover:bg-[var(--surface-muted)] border border-transparent",
   danger:

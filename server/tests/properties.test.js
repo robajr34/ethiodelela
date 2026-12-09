@@ -271,6 +271,18 @@ describe("Properties API (/api/v1/properties)", () => {
       assert.equal(res.status, 201);
       assert.equal(res.data.data.statistics.views, 0);
     });
+    it("[SECURITY] Rejects unsafe javascript:/data: image URLs in property creation", async () => {
+      const { adminToken, category } = await setupAdminAndCategory();
+      const res = await apiRequest(baseUrl, "/api/v1/properties", {
+        method: "POST",
+        token: adminToken,
+        body: buildPropertyPayload(category._id, {
+          images: [{ url: "javascript:alert(1)", publicId: "xss_1" }],
+        }),
+      });
+      assert.equal(res.status, 400);
+      assert.equal(res.data.code, "VALIDATION_ERROR");
+    });
   });
 
   describe("GET /api/v1/properties, /featured, and /:propertyId (Public Retrieval)", () => {
@@ -372,6 +384,59 @@ describe("Properties API (/api/v1/properties)", () => {
       assert.equal(res.status, 200);
       assert.equal(res.data.data.length, 1);
       assert.equal(res.data.data[0].name, "Featured Avail");
+    });
+
+    it("supports filtering by parent category including child subcategory listings", async () => {
+      const parentCat = await createTestCategoryDirect({ category: "Residential" });
+      const childCat = await createTestCategoryDirect({
+        category: "Townhouses",
+        parent: parentCat._id,
+      });
+
+      const directProp = await Property.create(
+        buildPropertyPayload(parentCat._id, { name: "Direct Residential" })
+      );
+      const childProp = await Property.create(
+        buildPropertyPayload(childCat._id, { name: "Child Townhouse" })
+      );
+
+      const res = await apiRequest(
+        baseUrl,
+        `/api/v1/properties?category=${parentCat._id}`
+      );
+      assert.equal(res.status, 200);
+      const ids = res.data.data.properties.map((p) => p._id).sort();
+      assert.deepEqual(
+        ids,
+        [directProp._id.toString(), childProp._id.toString()].sort()
+      );
+    });
+
+    it("[SECURITY] Validates query limits and pagination on /featured and /admin/all", async () => {
+      const { adminToken } = await setupAdminAndCategory();
+
+      const badFeatured = await apiRequest(
+        baseUrl,
+        "/api/v1/properties/featured?limit=999"
+      );
+      assert.equal(badFeatured.status, 400);
+      assert.equal(badFeatured.data.code, "VALIDATION_ERROR");
+
+      const badAdminPage = await apiRequest(
+        baseUrl,
+        "/api/v1/properties/admin/all?page=-1",
+        { token: adminToken }
+      );
+      assert.equal(badAdminPage.status, 400);
+      assert.equal(badAdminPage.data.code, "VALIDATION_ERROR");
+
+      const badAdminLimit = await apiRequest(
+        baseUrl,
+        "/api/v1/properties/admin/all?limit=500",
+        { token: adminToken }
+      );
+      assert.equal(badAdminLimit.status, 400);
+      assert.equal(badAdminLimit.data.code, "VALIDATION_ERROR");
     });
 
     it("GET /:propertyId returns available property, hides inactive with 404, and rejects bad ObjectId with 400", async () => {

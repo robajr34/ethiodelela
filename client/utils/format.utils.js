@@ -6,6 +6,15 @@ export function formatPriceETB(amount) {
   }).format(num)}`;
 }
 
+export function formatCompactETB(amount) {
+  const num = Number(amount);
+  if (Number.isNaN(num)) return "0";
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(num);
+}
+
 export function formatLocation(location) {
   if (!location || typeof location !== "object") return "—";
   const parts = [location.area, location.subCity, location.city, location.region]
@@ -28,6 +37,16 @@ export function extractPropertyIdFromSlug(slugOrId) {
   const raw = String(slugOrId || "").trim();
   const match = raw.match(/([0-9a-fA-F]{24})$/);
   return match ? match[1] : raw;
+}
+
+export function formatPhoneForTel(phone) {
+  if (!phone || typeof phone !== "string") return null;
+  const trimmed = phone.trim();
+  if (trimmed.length === 0) return null;
+  const hasPlus = trimmed.startsWith("+");
+  const digits = trimmed.replace(/[^0-9]/g, "");
+  if (digits.length === 0) return null;
+  return `${hasPlus ? "+" : ""}${digits}`;
 }
 
 export function extractApiError(

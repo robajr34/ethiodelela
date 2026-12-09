@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, Eye, EyeOff, KeyRound, ShieldCheck } from "lucide-react";
 import {
   Alert,
   Button,
@@ -66,21 +66,33 @@ export default function SetupAdminPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--bg)] px-4 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-[#F7F7F5] px-4 py-12">
       <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
+        <div className="flex flex-col items-center gap-3 text-center">
           <Link
             href={PUBLIC_ROUTES.HOME}
-            className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-[var(--primary)]"
+            className="inline-flex items-center gap-2.5 text-[#172B35]"
           >
-            <span>{SITE_NAME}</span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#172B35] text-[#B48C58]">
+              <Building2 className="h-5 w-5" />
+            </span>
+            <span className="text-xl font-semibold tracking-tight">
+              {SITE_NAME}
+            </span>
+          </Link>
+          <Link
+            href={PUBLIC_ROUTES.HOME}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#737D82] transition-colors hover:text-[#172B35]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to public listings</span>
           </Link>
         </div>
 
-        <Card>
+        <Card className="border-[#E6E8E7] shadow-sm">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--accent)]/15 text-[var(--accent)]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#172B35] text-[#B48C58]">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div>

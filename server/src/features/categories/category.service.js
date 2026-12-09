@@ -1,8 +1,42 @@
+import mongoose from "mongoose";
 import AppError from "../../utils/appError.js";
 import categoryRepo from "./category.repository.js";
 
+const buildCategorySlug = (name) => {
+  if (typeof name !== "string" || !name.trim()) {
+    throw new AppError("Category name is required.", 400, {
+      code: "VALIDATION_ERROR",
+    });
+  }
+
+  const categoryName = name.trim();
+  const slug = categoryName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  if (!slug) {
+    throw new AppError("Invalid category name.", 400, {
+      code: "VALIDATION_ERROR",
+    });
+  }
+
+  return { categoryName, slug };
+};
+
+const assertValidObjectId = (id, label = "category ID") => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new AppError(`Invalid ${label}.`, 400, {
+      code: "INVALID_ID",
+    });
+  }
+};
+
 const categoryService = {
-  async getCategories() {
+  async getCategories({ includeCounts = false } = {}) {
+    if (includeCounts) {
+      return categoryRepo.getAllCategoriesWithCounts();
+    }
     return categoryRepo.getAllCategories();
   },
 
@@ -15,27 +49,9 @@ const categoryService = {
       });
     }
 
-    if (typeof data.category !== "string" || !data.category.trim()) {
-      throw new AppError("Category name is required.", 400, {
-        code: "VALIDATION_ERROR",
-      });
-    }
-
-    const categoryName = data.category.trim();
-
-    const slug = categoryName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
-
-    if (!slug) {
-      throw new AppError("Invalid category name.", 400, {
-        code: "VALIDATION_ERROR",
-      });
-    }
+    const { categoryName, slug } = buildCategorySlug(data.category);
 
     const existingCategory = await categoryRepo.findOne({ slug });
-
     if (existingCategory) {
       throw new AppError("Category already exists.", 409, {
         code: "CATEGORY_EXISTS",
@@ -52,6 +68,14 @@ const categoryService = {
     }
 
     if (data.parent !== undefined) {
+      if (data.parent !== null) {
+        const parentExists = await categoryRepo.findById(data.parent);
+        if (!parentExists) {
+          throw new AppError("Parent category not found.", 404, {
+            code: "CATEGORY_NOT_FOUND",
+          });
+        }
+      }
       categoryData.parent = data.parent;
     }
 
@@ -59,6 +83,8 @@ const categoryService = {
   },
 
   async updateCategory(id, data) {
+    assertValidObjectId(id);
+
     const existingCategory = await categoryRepo.findById(id);
 
     if (!existingCategory) {
@@ -75,26 +101,8 @@ const categoryService = {
 
     const updateData = {};
 
-    // Update category name and generate slug.
     if (data.category !== undefined) {
-      if (typeof data.category !== "string" || !data.category.trim()) {
-        throw new AppError("Category name is required.", 400, {
-          code: "VALIDATION_ERROR",
-        });
-      }
-
-      const categoryName = data.category.trim();
-
-      const slug = categoryName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-
-      if (!slug) {
-        throw new AppError("Invalid category name.", 400, {
-          code: "VALIDATION_ERROR",
-        });
-      }
+      const { categoryName, slug } = buildCategorySlug(data.category);
 
       const duplicate = await categoryRepo.findOne({
         slug,
@@ -111,25 +119,39 @@ const categoryService = {
       updateData.slug = slug;
     }
 
-    // Update only explicitly permitted fields.
+    if (data.parent !== undefined) {
+      if (data.parent !== null) {
+        if (String(data.parent) === String(id)) {
+          throw new AppError("A category cannot be its own parent.", 400, {
+            code: "VALIDATION_ERROR",
+          });
+        }
+        const parentExists = await categoryRepo.findById(data.parent);
+        if (!parentExists) {
+          throw new AppError("Parent category not found.", 404, {
+            code: "CATEGORY_NOT_FOUND",
+          });
+        }
+      }
+      updateData.parent = data.parent;
+    }
+
     if (data.description !== undefined) {
       updateData.description = data.description;
     }
 
-    // Prevent empty updates.
     if (Object.keys(updateData).length === 0) {
       throw new AppError("No valid fields provided for update.", 400, {
         code: "VALIDATION_ERROR",
       });
     }
 
-    return categoryRepo.updateById(id, updateData, {
-      returnDocument: "after",
-      runValidators: true,
-    });
+    return categoryRepo.updateById(id, updateData);
   },
 
   async deleteCategory(id) {
+    assertValidObjectId(id);
+
     const cExist = await categoryRepo.findById(id);
 
     if (!cExist) {

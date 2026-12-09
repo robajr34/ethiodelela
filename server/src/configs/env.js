@@ -20,6 +20,24 @@ const parseSameSite = (value, fallback = 'strict') => {
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:3000';
+const CORS_ORIGINS = CORS_ORIGIN.split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (NODE_ENV === 'production') {
+  const requiredInProd = ['MONGODB_URI', 'JWT_SECRET_ACC'];
+  const missing = requiredInProd.filter((key) => !process.env[key]?.trim());
+  if (missing.length > 0) {
+    throw new Error(
+      `Missing required production environment variable(s): ${missing.join(', ')}`
+    );
+  }
+  if (CORS_ORIGINS.includes('*')) {
+    throw new Error(
+      'CORS_ORIGIN cannot include wildcard "*" in production when credentials are enabled.'
+    );
+  }
+}
 
 const env = {
   NODE_ENV,
@@ -39,9 +57,7 @@ const env = {
   REFRESH_COOKIE_NAME: process.env.REFRESH_COOKIE_NAME || 'refreshToken',
   COOKIE_SAME_SITE: parseSameSite(process.env.COOKIE_SAME_SITE, 'strict'),
   CORS_ORIGIN,
-  CORS_ORIGINS: CORS_ORIGIN.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  CORS_ORIGINS,
   RATE_LIMIT_WINDOW_MS: parsePositiveInt(
     process.env.RATE_LIMIT_WINDOW_MS,
     900000

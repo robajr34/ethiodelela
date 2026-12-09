@@ -81,7 +81,8 @@ const getPropertyById = async (req, res, next) => {
 // Get featured properties
 const getFeaturedProperties = async (req, res, next) => {
   try {
-    const limit = Number(req.query.limit) || 10;
+    const query = req.validated?.query ?? req.query;
+    const limit = Number(query.limit) || 10;
 
     const properties = await propertyService.getFeaturedProperties(limit);
 
@@ -99,7 +100,8 @@ const getFeaturedProperties = async (req, res, next) => {
 // Get all properties (Admin)
 const getAdminProperties = async (req, res, next) => {
   try {
-    const { page, limit, status, category } = req.query;
+    const query = req.validated?.query ?? req.query;
+    const { page, limit, status, category } = query;
 
     const result = await propertyService.getAdminProperties(
       {
@@ -117,6 +119,23 @@ const getAdminProperties = async (req, res, next) => {
       200,
       "Admin properties retrieved successfully.",
       result,
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get single property by ID (Admin)
+const getAdminPropertyById = async (req, res, next) => {
+  try {
+    const { propertyId } = req.params;
+    const property = await propertyService.getAdminPropertyById(propertyId);
+
+    return sendResponse(
+      res,
+      200,
+      "Admin property retrieved successfully.",
+      property,
     );
   } catch (error) {
     next(error);
@@ -265,6 +284,7 @@ const propertyController = {
   getPropertyById,
   getFeaturedProperties,
   getAdminProperties,
+  getAdminPropertyById,
   updateProperty,
   updatePropertyStatus,
   deleteProperty,

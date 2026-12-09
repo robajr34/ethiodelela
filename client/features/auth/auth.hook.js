@@ -88,6 +88,9 @@ export function useAdminSetup() {
           validation.data.setupSecret
         );
         toast.success("Administrator account created. Please sign in.");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new Event("ethiodelala:admin-created"));
+        }
         router.replace(AUTH_ROUTES.LOGIN);
         return { ok: true, fieldErrors: {} };
       } catch (error) {

@@ -14,7 +14,7 @@ export const corsMiddleware = cors({
     }
 
     if (
-      env.CORS_ORIGINS.includes('*') ||
+      (!env.isProduction && env.CORS_ORIGINS.includes('*')) ||
       env.CORS_ORIGINS.includes(origin)
     ) {
       return callback(null, true);
@@ -96,7 +96,7 @@ export const verifyCookieCsrf = (req, _res, next) => {
   const origin = req.headers.origin;
   if (
     origin &&
-    !env.CORS_ORIGINS.includes('*') &&
+    (env.isProduction || !env.CORS_ORIGINS.includes('*')) &&
     !env.CORS_ORIGINS.includes(origin)
   ) {
     return next(
