@@ -238,7 +238,6 @@ export default function DashboardCategoriesPage() {
         </Link>
       </div>
 
-      <Alert variant="info">{t("categories.backendNote")}</Alert>
 
       {error && (
         <Alert variant="danger" title="Error loading categories">
