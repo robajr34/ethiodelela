@@ -52,9 +52,6 @@ const userController = {
       setRefreshTokenCookie(res, refreshToken);
       sendResponse(res, 200, "Token refreshed.", { accessToken });
     } catch (err) {
-      if (err?.statusCode === 401) {
-        clearRefreshTokenCookie(res);
-      }
       next(err);
     }
   },
