@@ -80,29 +80,34 @@ export const inquiryRateLimiter = rateLimit({
  * Defense-in-depth CSRF check for cookie-authenticated endpoints.
  * Rejects cross-site browser requests when SameSite is not 'none' and validates Origin if present.
  */
+
 export const verifyCookieCsrf = (req, _res, next) => {
-  const fetchSite = req.headers['sec-fetch-site'];
-  if (
-    fetchSite === 'cross-site' &&
-    env.COOKIE_SAME_SITE !== 'none'
-  ) {
+  const sameSite = env.COOKIE_SAME_SITE.trim().toLowerCase();
+  const fetchSite = req.get("sec-fetch-site");
+  const origin = req.get("origin");
+
+  if (fetchSite === "cross-site" && sameSite !== "none") {
     return next(
-      new AppError('Cross-site cookie request rejected.', 403, {
-        code: 'CSRF_FORBIDDEN',
-      })
+      new AppError("Cross-site cookie request rejected.", 403, {
+        code: "CSRF_FORBIDDEN",
+        details: {
+          reason: "SAMESITE_CONFIGURATION_MISMATCH",
+          fetchSite,
+          sameSite,
+        },
+      }),
     );
   }
 
-  const origin = req.headers.origin;
-  if (
-    origin &&
-    (env.isProduction || !env.CORS_ORIGINS.includes('*')) &&
-    !env.CORS_ORIGINS.includes(origin)
-  ) {
+  if (origin && !env.CORS_ORIGINS.includes(origin)) {
     return next(
-      new AppError('Origin not allowed for cookie request.', 403, {
-        code: 'CSRF_FORBIDDEN',
-      })
+      new AppError("Origin not allowed for cookie request.", 403, {
+        code: "CSRF_FORBIDDEN",
+        details: {
+          reason: "ORIGIN_NOT_ALLOWED",
+          origin,
+        },
+      }),
     );
   }
 
