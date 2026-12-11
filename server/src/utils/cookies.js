@@ -1,7 +1,7 @@
 import env from "../configs/env.js";
 
 export const REFRESH_COOKIE_NAME = env.REFRESH_COOKIE_NAME;
-export const REFRESH_COOKIE_PATH = "/api/v1/auth";
+export const REFRESH_COOKIE_PATH = "/api/v1/auth/refresh";
 export const REFRESH_TOKEN_MAX_AGE_MS =
   env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 
