@@ -20,8 +20,8 @@ if (env.isProduction) {
 }
 
 // Security & request logging
-app.use(helmetMiddleware);
 app.use(corsMiddleware);
+app.use(helmetMiddleware);
 app.use(httpLogger);
 
 // Body & cookie parsing

@@ -1,8 +1,8 @@
-import cors from 'cors';
-import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
-import env from '../configs/env.js';
-import AppError from '../utils/appError.js';
+import cors from "cors";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
+import env from "../configs/env.js";
+import AppError from "../utils/appError.js";
 
 export const helmetMiddleware = helmet();
 
@@ -14,34 +14,34 @@ export const corsMiddleware = cors({
     }
 
     if (
-      (!env.isProduction && env.CORS_ORIGINS.includes('*')) ||
+      (!env.isProduction && env.CORS_ORIGINS.includes("*")) ||
       env.CORS_ORIGINS.includes(origin)
     ) {
       return callback(null, true);
     }
 
     return callback(
-      new AppError('Origin not allowed by CORS policy', 403, {
-        code: 'CORS_FORBIDDEN',
-      })
+      new AppError("Origin not allowed by CORS policy", 403, {
+        code: "CORS_FORBIDDEN",
+      }),
     );
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-setup-secret'],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "x-setup-secret"],
 });
 
 export const apiRateLimiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   limit: env.RATE_LIMIT_MAX,
-  standardHeaders: 'draft-8',
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   skip: () => env.isTest && !process.env.ENABLE_TEST_RATE_LIMIT,
   handler: (_req, _res, next) => {
     next(
-      new AppError('Too many requests, please try again later.', 429, {
-        code: 'RATE_LIMIT_EXCEEDED',
-      })
+      new AppError("Too many requests, please try again later.", 429, {
+        code: "RATE_LIMIT_EXCEEDED",
+      }),
     );
   },
 });
@@ -49,14 +49,18 @@ export const apiRateLimiter = rateLimit({
 export const authRateLimiter = rateLimit({
   windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
   limit: env.AUTH_RATE_LIMIT_MAX,
-  standardHeaders: 'draft-8',
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   skip: () => env.isTest && !process.env.ENABLE_TEST_RATE_LIMIT,
   handler: (_req, _res, next) => {
     next(
-      new AppError('Too many authentication attempts, please try again later.', 429, {
-        code: 'AUTH_RATE_LIMIT_EXCEEDED',
-      })
+      new AppError(
+        "Too many authentication attempts, please try again later.",
+        429,
+        {
+          code: "AUTH_RATE_LIMIT_EXCEEDED",
+        },
+      ),
     );
   },
 });
@@ -64,14 +68,18 @@ export const authRateLimiter = rateLimit({
 export const inquiryRateLimiter = rateLimit({
   windowMs: env.INQUIRY_RATE_LIMIT_WINDOW_MS,
   limit: env.INQUIRY_RATE_LIMIT_MAX,
-  standardHeaders: 'draft-8',
+  standardHeaders: "draft-8",
   legacyHeaders: false,
   skip: () => env.isTest && !process.env.ENABLE_TEST_RATE_LIMIT,
   handler: (_req, _res, next) => {
     next(
-      new AppError('Too many inquiries submitted, please try again later.', 429, {
-        code: 'INQUIRY_RATE_LIMIT_EXCEEDED',
-      })
+      new AppError(
+        "Too many inquiries submitted, please try again later.",
+        429,
+        {
+          code: "INQUIRY_RATE_LIMIT_EXCEEDED",
+        },
+      ),
     );
   },
 });
