@@ -7,8 +7,7 @@ export const TRANSLATIONS = {
   [SUPPORTED_LANGUAGES.AM]: am,
 };
 
-export function getTranslation(language, key, fallback) {
-  const dict = TRANSLATIONS[language] || TRANSLATIONS[SUPPORTED_LANGUAGES.EN];
+function resolveKey(dict, key) {
   const segments = String(key).split(".");
   let current = dict;
 
@@ -16,18 +15,35 @@ export function getTranslation(language, key, fallback) {
     if (current && typeof current === "object" && segment in current) {
       current = current[segment];
     } else {
-      current = undefined;
-      break;
+      return undefined;
     }
   }
 
-  if (typeof current === "string") {
-    return current;
+  return typeof current === "string" ? current : undefined;
+}
+
+function interpolate(template, params) {
+  if (!params || typeof template !== "string") return template;
+  return template.replace(/\{(\w+)\}/g, (match, token) =>
+    token in params && params[token] !== undefined && params[token] !== null
+      ? String(params[token])
+      : match,
+  );
+}
+
+export function getTranslation(language, key, paramsOrFallback, maybeFallback) {
+  const isParamsObject =
+    paramsOrFallback !== null && typeof paramsOrFallback === "object";
+  const params = isParamsObject ? paramsOrFallback : null;
+  const fallback = isParamsObject ? maybeFallback : paramsOrFallback;
+
+  const dict = TRANSLATIONS[language] || TRANSLATIONS[SUPPORTED_LANGUAGES.EN];
+  let resolved = resolveKey(dict, key);
+
+  if (resolved === undefined && language !== SUPPORTED_LANGUAGES.EN) {
+    resolved = resolveKey(TRANSLATIONS[SUPPORTED_LANGUAGES.EN], key);
   }
 
-  if (language !== SUPPORTED_LANGUAGES.EN) {
-    return getTranslation(SUPPORTED_LANGUAGES.EN, key, fallback);
-  }
-
-  return fallback ?? key;
+  const finalString = resolved ?? fallback ?? key;
+  return interpolate(finalString, params);
 }

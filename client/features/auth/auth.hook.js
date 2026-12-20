@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AUTH_ROUTES, DASHBOARD_ROUTES } from "@/constants/routes.constants";
 import {
+  buildInitialSetupSchema,
+  buildLoginSchema,
   changePasswordSchema,
-  initialSetupSchema,
-  loginSchema,
 } from "@/features/auth/auth.schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
@@ -71,7 +71,10 @@ export function useAdminSetup() {
 
   const submitInitialSetup = useCallback(
     async (values) => {
-      const validation = validateWithSchema(initialSetupSchema, values);
+      const validation = validateWithSchema(
+        buildInitialSetupSchema(t),
+        values,
+      );
       if (!validation.success) {
         return { ok: false, fieldErrors: validation.errors };
       }
@@ -85,9 +88,9 @@ export function useAdminSetup() {
             email: validation.data.email.toLowerCase(),
             password: validation.data.password,
           },
-          validation.data.setupSecret
+          validation.data.setupSecret,
         );
-        toast.success("Administrator account created. Please sign in.");
+        toast.success(t("auth.adminCreatedSuccess"));
         if (typeof window !== "undefined") {
           window.dispatchEvent(new Event("ethiodelala:admin-created"));
         }
@@ -96,7 +99,7 @@ export function useAdminSetup() {
       } catch (error) {
         const message = extractApiError(
           error,
-          "Failed to create administrator account."
+          "Failed to create administrator account.",
         );
         toast.error(message);
 
@@ -117,7 +120,7 @@ export function useAdminSetup() {
         setSubmitting(false);
       }
     },
-    [router]
+    [router, t],
   );
 
   return {
@@ -132,12 +135,13 @@ export function useAdminSetup() {
 export function useLoginForm() {
   const router = useRouter();
   const { login, isSubmitting } = useAuth();
+  const { t } = useLanguage();
   const [serverError, setServerError] = useState("");
 
   const submitLogin = useCallback(
     async (values) => {
       setServerError("");
-      const validation = validateWithSchema(loginSchema, values);
+      const validation = validateWithSchema(buildLoginSchema(t), values);
       if (!validation.success) {
         return { ok: false, fieldErrors: validation.errors };
       }
@@ -147,17 +151,17 @@ export function useLoginForm() {
           email: validation.data.email.toLowerCase(),
           password: validation.data.password,
         });
-        toast.success("Signed in successfully.");
+        toast.success(t("auth.signedInSuccess"));
         router.replace(DASHBOARD_ROUTES.ROOT);
         return { ok: true, fieldErrors: {} };
       } catch (error) {
-        const message = error?.message || "Invalid credentials.";
+        const message = error?.message || t("auth.invalidCredentials");
         setServerError(message);
         toast.error(message);
         return { ok: false, serverError: message, fieldErrors: {} };
       }
     },
-    [login, router]
+    [login, router, t],
   );
 
   return {

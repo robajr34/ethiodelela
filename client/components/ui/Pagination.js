@@ -10,6 +10,8 @@ export function Pagination({
   onPageChange,
   previousLabel = "Previous",
   nextLabel = "Next",
+  pageLabel = "Page",
+  ofLabel = "of",
   className,
 }) {
   if (totalPages <= 1) return null;
@@ -30,7 +32,9 @@ export function Pagination({
       </Button>
 
       <span className="text-sm text-[var(--text-secondary)]">
-        Page <strong className="font-medium text-[var(--text)]">{page}</strong> of{" "}
+        {pageLabel}{" "}
+        <strong className="font-medium text-[var(--text)]">{page}</strong>{" "}
+        {ofLabel}{" "}
         <strong className="font-medium text-[var(--text)]">{totalPages}</strong>
       </span>
 

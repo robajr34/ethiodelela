@@ -71,7 +71,7 @@ export default function LoginPage() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#737D82] transition-colors hover:text-[#172B35]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to public listings</span>
+              <span>{t("auth.backToPublic")}</span>
             </Link>
           </div>
 
@@ -124,13 +124,15 @@ export default function LoginPage() {
                     value={form.password}
                     onChange={handleChange("password")}
                     error={Boolean(errors.password)}
-                    placeholder="Enter your password"
+                    placeholder={t("auth.passwordPlaceholder")}
                     rightElement={
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={
-                          showPassword ? "Hide password" : "Show password"
+                          showPassword
+                            ? t("auth.hidePassword")
+                            : t("auth.showPassword")
                         }
                         className="rounded p-1 text-[var(--text-secondary)] hover:text-[var(--text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                       >

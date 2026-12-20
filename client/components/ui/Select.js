@@ -18,6 +18,7 @@ export function Select({
   loadingMessage = "Loading options...",
   emptyMessage = "No options available",
   errorMessage = "",
+  retryLabel = "Retry",
   onRetry,
   className,
   menuClassName,
@@ -267,7 +268,7 @@ export function Select({
                   className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-[var(--primary)] hover:underline"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  <span>Retry</span>
+                  <span>{retryLabel}</span>
                 </button>
               )}
             </div>

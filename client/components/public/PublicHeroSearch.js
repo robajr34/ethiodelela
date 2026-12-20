@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin, Search } from "lucide-react";
 import { PUBLIC_ROUTES } from "@/constants/routes.constants";
+import { useLanguage } from "@/hooks/useLanguage";
 import categoryApi from "@/services/category.api";
 import { Button, Input, Select } from "@/components/ui";
 
@@ -12,6 +13,7 @@ export function PublicHeroSearch({
   categoriesError: initialCategoriesError = false,
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [city, setCity] = useState("");
   const [category, setCategory] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
@@ -22,16 +24,16 @@ export function PublicHeroSearch({
   const [loadingCategories, setLoadingCategories] = useState(
     Boolean(initialCategoriesError),
   );
-  const [categoryError, setCategoryError] = useState("");
+  const [categoryLoadFailed, setCategoryLoadFailed] = useState(false);
 
   const fetchCategoriesFallback = useCallback(async () => {
     setLoadingCategories(true);
-    setCategoryError("");
+    setCategoryLoadFailed(false);
     try {
       const list = await categoryApi.getCategories();
       setCategories(Array.isArray(list) ? list : []);
     } catch {
-      setCategoryError("Unable to load categories.");
+      setCategoryLoadFailed(true);
     } finally {
       setLoadingCategories(false);
     }
@@ -45,12 +47,12 @@ export function PublicHeroSearch({
       .then((list) => {
         if (active) {
           setCategories(Array.isArray(list) ? list : []);
-          setCategoryError("");
+          setCategoryLoadFailed(false);
         }
       })
       .catch(() => {
         if (active) {
-          setCategoryError("Unable to load categories.");
+          setCategoryLoadFailed(true);
         }
       })
       .finally(() => {
@@ -63,6 +65,10 @@ export function PublicHeroSearch({
       active = false;
     };
   }, [initialCategoriesError]);
+
+  const categoryError = categoryLoadFailed
+    ? t("public.heroSearch.unableToLoadCategories")
+    : "";
 
   const activeCategories = useMemo(
     () =>
@@ -104,14 +110,14 @@ export function PublicHeroSearch({
           htmlFor="hero-city"
           className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#737D82]"
         >
-          Location
+          {t("public.heroSearch.locationLabel")}
         </label>
         <Input
           id="hero-city"
-          aria-label="City"
+          aria-label={t("public.heroSearch.locationLabel")}
           value={city}
           onChange={(e) => setCity(e.target.value)}
-          placeholder="City (e.g. Addis Ababa)"
+          placeholder={t("public.heroSearch.cityPlaceholder")}
           leftElement={<MapPin className="h-4 w-4 text-[#B48C58]" />}
         />
       </div>
@@ -121,19 +127,20 @@ export function PublicHeroSearch({
           htmlFor="hero-category"
           className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#737D82]"
         >
-          Property Type
+          {t("public.heroSearch.propertyTypeLabel")}
         </label>
         <Select
           id="hero-category"
-          aria-label="Property Category"
+          aria-label={t("public.heroSearch.propertyTypeLabel")}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder="All categories"
+          placeholder={t("public.heroSearch.allCategories")}
           options={categoryOptions}
           isLoading={loadingCategories}
-          loadingMessage="Loading categories..."
-          emptyMessage="No property categories added yet"
+          loadingMessage={t("public.heroSearch.loadingCategories")}
+          emptyMessage={t("public.heroSearch.noCategoriesYet")}
           errorMessage={categoryError}
+          retryLabel={t("common.retry")}
           error={Boolean(categoryError)}
           onRetry={fetchCategoriesFallback}
         />
@@ -144,16 +151,16 @@ export function PublicHeroSearch({
           htmlFor="hero-max-price"
           className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#737D82]"
         >
-          Max Budget (ETB)
+          {t("public.heroSearch.maxBudgetLabel")}
         </label>
         <Input
           id="hero-max-price"
-          aria-label="Maximum Price in ETB"
+          aria-label={t("public.heroSearch.maxBudgetLabel")}
           type="number"
           min="1"
           value={maxPrice}
           onChange={(e) => setMaxPrice(e.target.value)}
-          placeholder="e.g. 15,000,000"
+          placeholder={t("public.heroSearch.maxBudgetPlaceholder")}
         />
       </div>
 
@@ -164,7 +171,7 @@ export function PublicHeroSearch({
           className="h-10 w-full bg-[#172B35] text-white hover:bg-[#223D49]"
           leftIcon={<Search className="h-4 w-4 text-[#B48C58]" />}
         >
-          Search
+          {t("public.heroSearch.searchButton")}
         </Button>
       </div>
     </form>

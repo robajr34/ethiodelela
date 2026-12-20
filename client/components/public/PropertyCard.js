@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { ArrowUpRight, Building2, Loader2, MapPin } from "lucide-react";
 import { PUBLIC_ROUTES } from "@/constants/routes.constants";
 import { BROKER_CONTACT } from "@/constants/app.constants";
+import { useLanguage } from "@/hooks/useLanguage";
 import {
   buildPropertySlug,
   formatLocation,
@@ -22,21 +23,15 @@ const STATUS_BADGE_VARIANT = {
   inactive: "inactive",
 };
 
-const STATUS_LABEL = {
-  available: "Available",
-  reserved: "Reserved",
-  sold: "Sold",
-  inactive: "Inactive",
-};
-
 const SPEC_SUMMARY_KEYS = [
-  { keys: ["bedrooms", "Bedrooms"], suffix: "Beds" },
-  { keys: ["bathrooms", "Bathrooms"], suffix: "Baths" },
-  { keys: ["areaSqm", "AreaSqm", "area"], suffix: "m²" },
+  { keys: ["bedrooms", "Bedrooms"], suffixKey: "public.card.beds" },
+  { keys: ["bathrooms", "Bathrooms"], suffixKey: "public.card.baths" },
+  { keys: ["areaSqm", "AreaSqm", "area"], suffixKey: "public.card.sqm" },
 ];
 
 export function PropertyCard({ property, priority = false }) {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const [navigatingHref, setNavigatingHref] = useState(null);
   const [imageError, setImageError] = useState(false);
 
@@ -71,7 +66,9 @@ export function PropertyCard({ property, priority = false }) {
           property.specifications[k] !== "",
       );
       if (foundKey) {
-        specHighlights.push(`${property.specifications[foundKey]} ${item.suffix}`);
+        specHighlights.push(
+          `${property.specifications[foundKey]} ${t(item.suffixKey)}`,
+        );
       }
     }
   }
@@ -135,11 +132,11 @@ export function PropertyCard({ property, priority = false }) {
 
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <Badge variant={STATUS_BADGE_VARIANT[property.status] || "neutral"}>
-            {STATUS_LABEL[property.status] || property.status}
+            {t(`status.${property.status}`, property.status)}
           </Badge>
           {property.isFeatured && (
             <Badge className="bg-[#172B35]/90 text-[#B48C58] backdrop-blur-xs">
-              Featured
+              {t("public.card.featured")}
             </Badge>
           )}
         </div>
@@ -147,7 +144,7 @@ export function PropertyCard({ property, priority = false }) {
         {hasDiscount && (
           <div className="absolute right-3 top-3">
             <span className="rounded-md bg-[#B48C58] px-2 py-0.5 text-[11px] font-semibold text-white">
-              {property.discount}% Off
+              {t("public.card.percentOff", { discount: property.discount })}
             </span>
           </div>
         )}
@@ -156,7 +153,7 @@ export function PropertyCard({ property, priority = false }) {
           <div className="absolute inset-0 flex items-center justify-center bg-[#172B35]/35 backdrop-blur-[1px]">
             <span className="inline-flex items-center gap-2 rounded-full bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-semibold text-[#172B35] shadow-md">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#B48C58]" />
-              <span>Opening listing...</span>
+              <span>{t("public.card.openingListing")}</span>
             </span>
           </div>
         )}
@@ -175,7 +172,7 @@ export function PropertyCard({ property, priority = false }) {
             <Link
               href={href}
               onClick={handleNavigationClick}
-              aria-label={`View ${property.name}`}
+              aria-label={t("public.card.viewLabel", { name: property.name })}
               aria-disabled={isNavigating || undefined}
               className="text-[#737D82] transition-colors group-hover:text-[#172B35]"
             >
@@ -231,7 +228,7 @@ export function PropertyCard({ property, priority = false }) {
           <div className="flex flex-col items-end gap-1">
             {property.isNegotiable && (
               <span className="text-[11px] font-medium text-[#737D82]">
-                Negotiable
+                {t("public.card.negotiable")}
               </span>
             )}
             <CallNowButton phone={BROKER_CONTACT.PHONE} size="sm" />

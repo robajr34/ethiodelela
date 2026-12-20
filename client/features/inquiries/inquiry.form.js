@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Send } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -11,7 +11,8 @@ import {
   Select,
   Textarea,
 } from "@/components/ui";
-import { createInquirySchema } from "@/features/inquiries/inquiry.schema";
+import { buildCreateInquirySchema } from "@/features/inquiries/inquiry.schema";
+import { useLanguage } from "@/hooks/useLanguage";
 import inquiryApi from "@/services/inquiry.api";
 import { extractApiError, extractApiFieldErrors } from "@/utils/format.utils";
 import { validateWithSchema } from "@/utils/validation.utils";
@@ -22,6 +23,7 @@ export function InquiryForm({
   propertyStatus = "available",
   allowPropertySelection = false,
 }) {
+  const { t } = useLanguage();
   const [selectedPropertyId, setSelectedPropertyId] = useState(propertyId);
   const [form, setForm] = useState({
     fullName: "",
@@ -34,6 +36,7 @@ export function InquiryForm({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const schema = useMemo(() => buildCreateInquirySchema(t), [t]);
   const isIneligible =
     !allowPropertySelection && propertyStatus !== "available";
 
@@ -59,7 +62,7 @@ export function InquiryForm({
       ? selectedPropertyId
       : propertyId;
 
-    const validation = validateWithSchema(createInquirySchema, {
+    const validation = validateWithSchema(schema, {
       property: activePropertyId,
       ...form,
     });
@@ -80,12 +83,15 @@ export function InquiryForm({
     setSubmitting(true);
     try {
       await inquiryApi.createInquiry(payload);
-      toast.success("Inquiry submitted. The broker will contact you soon.");
+      toast.success(t("public.inquiryForm.submitSuccessToast"));
       setSubmitted(true);
       setForm({ fullName: "", phone: "", email: "", message: "" });
       setErrors({});
     } catch (error) {
-      const message = extractApiError(error, "Failed to submit inquiry.");
+      const message = extractApiError(
+        error,
+        t("public.inquiryForm.submitErrorDefault"),
+      );
       setServerError(message);
       const fieldErrors = extractApiFieldErrors(error);
       if (Object.keys(fieldErrors).length > 0) {
@@ -99,9 +105,10 @@ export function InquiryForm({
 
   if (isIneligible) {
     return (
-      <Alert variant="warning" title="Inquiries Closed">
-        This property is currently marked as <strong>{propertyStatus}</strong>{" "}
-        and is not accepting new inquiries.
+      <Alert variant="warning" title={t("public.inquiryForm.closedTitle")}>
+        {t("public.inquiryForm.closedMessage", {
+          status: t(`status.${propertyStatus}`, propertyStatus),
+        })}
       </Alert>
     );
   }
@@ -109,9 +116,8 @@ export function InquiryForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {submitted && (
-        <Alert variant="success" title="Inquiry Received">
-          Thank you for reaching out. Your inquiry has been forwarded directly
-          to the EthioDelala broker.
+        <Alert variant="success" title={t("public.inquiryForm.receivedTitle")}>
+          {t("public.inquiryForm.receivedMessage")}
         </Alert>
       )}
 
@@ -120,7 +126,7 @@ export function InquiryForm({
       {allowPropertySelection && (
         <FormField
           id="inquiry-property"
-          label="Property"
+          label={t("public.inquiryForm.propertyLabel")}
           required
           error={errors.property}
         >
@@ -137,7 +143,8 @@ export function InquiryForm({
                 });
               }
             }}
-            placeholder="Select a property"
+            placeholder={t("public.inquiryForm.propertyPlaceholder")}
+            emptyMessage={t("common.noOptionsAvailable")}
             error={Boolean(errors.property)}
             options={properties.map((item) => ({
               value: item._id,
@@ -149,7 +156,7 @@ export function InquiryForm({
 
       <FormField
         id="inquiry-fullName"
-        label="Full Name"
+        label={t("public.inquiryForm.fullNameLabel")}
         required
         error={errors.fullName}
       >
@@ -158,13 +165,13 @@ export function InquiryForm({
           value={form.fullName}
           onChange={handleChange("fullName")}
           error={Boolean(errors.fullName)}
-          placeholder="Abebe Kebede"
+          placeholder={t("public.inquiryForm.fullNamePlaceholder")}
         />
       </FormField>
 
       <FormField
         id="inquiry-phone"
-        label="Phone Number"
+        label={t("public.inquiryForm.phoneLabel")}
         required
         error={errors.phone}
       >
@@ -174,14 +181,14 @@ export function InquiryForm({
           value={form.phone}
           onChange={handleChange("phone")}
           error={Boolean(errors.phone)}
-          placeholder="+251911223344"
+          placeholder={t("public.inquiryForm.phonePlaceholder")}
         />
       </FormField>
 
       <FormField
         id="inquiry-email"
-        label="Email Address"
-        hint="Optional"
+        label={t("public.inquiryForm.emailLabel")}
+        hint={t("common.optional")}
         error={errors.email}
       >
         <Input
@@ -190,13 +197,13 @@ export function InquiryForm({
           value={form.email}
           onChange={handleChange("email")}
           error={Boolean(errors.email)}
-          placeholder="you@example.com"
+          placeholder={t("public.inquiryForm.emailPlaceholder")}
         />
       </FormField>
 
       <FormField
         id="inquiry-message"
-        label="Message"
+        label={t("public.inquiryForm.messageLabel")}
         required
         error={errors.message}
       >
@@ -206,7 +213,7 @@ export function InquiryForm({
           value={form.message}
           onChange={handleChange("message")}
           error={Boolean(errors.message)}
-          placeholder="Ask about availability, viewing times, or pricing details..."
+          placeholder={t("public.inquiryForm.messagePlaceholder")}
         />
       </FormField>
 
@@ -217,7 +224,9 @@ export function InquiryForm({
         isLoading={submitting}
         leftIcon={<Send className="h-4 w-4" />}
       >
-        {submitting ? "Sending Inquiry..." : "Send Inquiry"}
+        {submitting
+          ? t("public.inquiryForm.sending")
+          : t("public.inquiryForm.send")}
       </Button>
     </form>
   );

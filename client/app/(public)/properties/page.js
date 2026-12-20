@@ -5,8 +5,9 @@ import {
   fetchPublicCategories,
   fetchPublicProperties,
 } from "@/lib/server-api";
+import { PropertiesPageHeader } from "@/components/public/PropertiesPageHeader";
 import { PropertyListClient } from "@/features/properties/property.list.client";
-import { Breadcrumb, Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -40,27 +41,7 @@ export default async function PropertiesPage({ searchParams }) {
 
   return (
     <div className="bg-[#F7F7F5]">
-      <div className="border-b border-[#E6E8E7] bg-[#FFFFFF]">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          <div className="space-y-2.5">
-            <Breadcrumb
-              items={[
-                { label: "Home", href: PUBLIC_ROUTES.HOME },
-                { label: "Properties" },
-              ]}
-            />
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B48C58]">
-              Verified Brokerage Portfolio
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-[#172B35]">
-              Available Properties
-            </h1>
-            <p className="max-w-2xl text-sm text-[#737D82]">
-              Filter verified residential and commercial listings by category, location, and budget.
-            </p>
-          </div>
-        </div>
-      </div>
+      <PropertiesPageHeader />
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <Suspense

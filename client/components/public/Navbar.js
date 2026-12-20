@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/hooks/useLanguage";
 import { cn } from "@/utils/cn";
 import { Button, IconButton } from "@/components/ui";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -65,13 +66,13 @@ export function Navbar() {
               {SITE_NAME}
             </span>
             <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B48C58]">
-              Property Brokerage
+              {t("nav.brandSubtitle")}
             </span>
           </div>
         </Link>
 
         <nav
-          aria-label="Main navigation"
+          aria-label={t("nav.mainNavLabel")}
           className="hidden items-center gap-1 md:flex"
         >
           {navItems.map((item) => {
@@ -100,6 +101,7 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
+          <LanguageSwitcher align="right" />
           {isAuthenticated ? (
             <>
               <Link
@@ -132,9 +134,10 @@ export function Navbar() {
           )}
         </div>
 
-        <div className="flex items-center md:hidden">
+        <div className="flex items-center gap-2 md:hidden">
+          <LanguageSwitcher align="right" compact />
           <IconButton
-            label={mobileOpen ? "Close menu" : "Open menu"}
+            label={mobileOpen ? t("nav.closeMenu") : t("nav.openMenu")}
             onClick={() => setMobileOpen((prev) => !prev)}
           >
             {mobileOpen ? (
@@ -148,7 +151,10 @@ export function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-[#E6E8E7] bg-[#FFFFFF] px-4 py-4 md:hidden">
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+          <nav
+            aria-label={t("nav.mobileNavLabel")}
+            className="flex flex-col gap-1"
+          >
             {navItems.map((item) => (
               <Link
                 key={item.href}

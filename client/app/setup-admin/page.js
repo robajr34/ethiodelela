@@ -85,7 +85,7 @@ export default function SetupAdminPage() {
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#737D82] transition-colors hover:text-[#172B35]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to public listings</span>
+            <span>{t("auth.backToPublic")}</span>
           </Link>
         </div>
 
@@ -107,7 +107,7 @@ export default function SetupAdminPage() {
               <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
                 <LoadingSpinner size="lg" />
                 <p className="text-sm text-[var(--text-secondary)]">
-                  Checking administrator setup status...
+                  {t("auth.checkingSetup")}
                 </p>
               </div>
             )}
@@ -128,7 +128,7 @@ export default function SetupAdminPage() {
 
             {status === "error" && (
               <div className="space-y-4">
-                <Alert variant="danger" title="Unable to Load Setup Status">
+                <Alert variant="danger" title={t("auth.unableToLoadSetup")}>
                   {statusMessage}
                 </Alert>
                 <Button

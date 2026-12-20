@@ -6,6 +6,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { PAGINATION_DEFAULTS } from "@/constants/app.constants";
 import { PUBLIC_ROUTES } from "@/constants/routes.constants";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useLanguage } from "@/hooks/useLanguage";
 import propertyApi from "@/services/property.api";
 import { extractApiError } from "@/utils/format.utils";
 import {
@@ -28,6 +29,7 @@ export function PropertyListClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   const [category, setCategory] = useState(
     lockedCategoryId || searchParams.get("category") || ""
@@ -98,7 +100,7 @@ export function PropertyListClient({
         }
       );
     } catch (err) {
-      setError(extractApiError(err, "Failed to load properties."));
+      setError(extractApiError(err, t("public.propertiesPage.loadError")));
     } finally {
       setLoading(false);
     }
@@ -113,6 +115,7 @@ export function PropertyListClient({
     debouncedMinPrice,
     debouncedMaxPrice,
     featuredOnly,
+    t,
   ]);
 
   useEffect(() => {
@@ -201,11 +204,11 @@ export function PropertyListClient({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
             <SlidersHorizontal className="h-4 w-4 text-[var(--accent)]" />
-            <span>Filter Properties</span>
+            <span>{t("public.propertiesPage.filterTitle")}</span>
           </div>
           {hasActiveFilters && (
             <Button variant="ghost" size="sm" onClick={handleClearFilters}>
-              Clear filters
+              {t("common.clearFilters")}
             </Button>
           )}
         </div>
@@ -213,7 +216,7 @@ export function PropertyListClient({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {!lockedCategoryId && (
             <Select
-              aria-label="Category"
+              aria-label={t("properties.category")}
               value={category}
               onChange={(e) => {
                 setHasInteracted(true);
@@ -221,8 +224,8 @@ export function PropertyListClient({
                 setPage(1);
                 syncUrl({ category: e.target.value, page: 1 });
               }}
-              placeholder="All categories"
-              emptyMessage="No categories available"
+              placeholder={t("public.propertiesPage.allCategories")}
+              emptyMessage={t("public.propertiesPage.noCategoriesAvailable")}
               options={categories
                 .filter((c) => c && c._id && c.isActive !== false)
                 .map((c) => ({
@@ -233,40 +236,40 @@ export function PropertyListClient({
           )}
 
           <Input
-            aria-label="Region"
+            aria-label={t("properties.region")}
             value={region}
             onChange={(e) => {
               setHasInteracted(true);
               setRegion(e.target.value);
               setPage(1);
             }}
-            placeholder="Region (e.g. Addis Ababa)"
+            placeholder={t("public.propertiesPage.regionPlaceholder")}
           />
 
           <Input
-            aria-label="City"
+            aria-label={t("properties.city")}
             value={city}
             onChange={(e) => {
               setHasInteracted(true);
               setCity(e.target.value);
               setPage(1);
             }}
-            placeholder="City"
+            placeholder={t("public.propertiesPage.cityPlaceholder")}
           />
 
           <Input
-            aria-label="Sub-city"
+            aria-label={t("properties.subCity")}
             value={subCity}
             onChange={(e) => {
               setHasInteracted(true);
               setSubCity(e.target.value);
               setPage(1);
             }}
-            placeholder="Sub-city (e.g. Bole)"
+            placeholder={t("public.propertiesPage.subCityPlaceholder")}
           />
 
           <Input
-            aria-label="Minimum Price (ETB)"
+            aria-label={t("public.propertiesPage.minPricePlaceholder")}
             type="number"
             min="1"
             value={minPrice}
@@ -275,11 +278,11 @@ export function PropertyListClient({
               setMinPrice(e.target.value);
               setPage(1);
             }}
-            placeholder="Min price (ETB)"
+            placeholder={t("public.propertiesPage.minPricePlaceholder")}
           />
 
           <Input
-            aria-label="Maximum Price (ETB)"
+            aria-label={t("public.propertiesPage.maxPricePlaceholder")}
             type="number"
             min="1"
             value={maxPrice}
@@ -288,7 +291,7 @@ export function PropertyListClient({
               setMaxPrice(e.target.value);
               setPage(1);
             }}
-            placeholder="Max price (ETB)"
+            placeholder={t("public.propertiesPage.maxPricePlaceholder")}
           />
 
           <Select
@@ -301,8 +304,14 @@ export function PropertyListClient({
               syncUrl({ sort: e.target.value, page: 1 });
             }}
             options={[
-              { value: "newest", label: "Newest listings" },
-              { value: "oldest", label: "Oldest listings" },
+              {
+                value: "newest",
+                label: t("public.propertiesPage.newestListings"),
+              },
+              {
+                value: "oldest",
+                label: t("public.propertiesPage.oldestListings"),
+              },
             ]}
           />
 
@@ -319,7 +328,7 @@ export function PropertyListClient({
                   page: 1,
                 });
               }}
-              label="Featured only"
+              label={t("public.propertiesPage.featuredOnly")}
             />
           </div>
         </div>
@@ -330,7 +339,7 @@ export function PropertyListClient({
           variant="danger"
           action={
             <Button size="sm" variant="outline" onClick={loadProperties}>
-              Retry
+              {t("common.retry")}
             </Button>
           }
         >
@@ -357,12 +366,12 @@ export function PropertyListClient({
         </div>
       ) : properties.length === 0 ? (
         <EmptyState
-          title="No properties match your filters"
-          description="Try adjusting your location, price range, or category filters to see available listings."
+          title={t("public.propertiesPage.emptyTitle")}
+          description={t("public.propertiesPage.emptyDescription")}
           action={
             hasActiveFilters ? (
               <Button variant="outline" onClick={handleClearFilters}>
-                Clear filters
+                {t("common.clearFilters")}
               </Button>
             ) : null
           }
@@ -370,15 +379,10 @@ export function PropertyListClient({
       ) : (
         <>
           <p className="text-sm text-[var(--text-secondary)]">
-            Showing{" "}
-            <strong className="font-medium text-[var(--text)]">
-              {properties.length}
-            </strong>{" "}
-            of{" "}
-            <strong className="font-medium text-[var(--text)]">
-              {pagination.total}
-            </strong>{" "}
-            available properties
+            {t("public.propertiesPage.showingCount", {
+              shown: properties.length,
+              total: pagination.total,
+            })}
           </p>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -394,6 +398,10 @@ export function PropertyListClient({
           <Pagination
             page={pagination.page || page}
             totalPages={pagination.totalPages || 1}
+            previousLabel={t("common.previous")}
+            nextLabel={t("common.next")}
+            pageLabel={t("common.page")}
+            ofLabel={t("common.of")}
             onPageChange={(nextPage) => {
               setHasInteracted(true);
               setPage(nextPage);

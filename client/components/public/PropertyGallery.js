@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Building2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useLanguage } from "@/hooks/useLanguage";
 import { cn } from "@/utils/cn";
 import { IconButton } from "@/components/ui";
 
 export function PropertyGallery({ images = [], propertyName = "Property" }) {
+  const { t } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [failedIndices, setFailedIndices] = useState({});
 
@@ -14,7 +16,7 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
     return (
       <div className="flex aspect-[16/10] w-full flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-secondary)]">
         <Building2 className="h-12 w-12 opacity-40" />
-        <p className="mt-2 text-sm">No photos provided for this listing</p>
+        <p className="mt-2 text-sm">{t("public.propertyDetail.noPhotos")}</p>
       </div>
     );
   }
@@ -41,7 +43,9 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
         {isActiveBroken ? (
           <div className="flex h-full w-full flex-col items-center justify-center text-[var(--text-secondary)]">
             <Building2 className="h-12 w-12 opacity-40" />
-            <p className="mt-2 text-xs">Image unavailable</p>
+            <p className="mt-2 text-xs">
+              {t("public.propertyDetail.imageUnavailable")}
+            </p>
           </div>
         ) : (
           <Image
@@ -58,7 +62,7 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
           <>
             <div className="absolute left-3 top-1/2 -translate-y-1/2">
               <IconButton
-                label="Previous photo"
+                label={t("public.propertyDetail.previousPhoto")}
                 variant="outline"
                 onClick={handlePrev}
                 className="bg-[var(--surface)]/90"
@@ -68,7 +72,7 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
             </div>
             <div className="absolute right-3 top-1/2 -translate-y-1/2">
               <IconButton
-                label="Next photo"
+                label={t("public.propertyDetail.nextPhoto")}
                 variant="outline"
                 onClick={handleNext}
                 className="bg-[var(--surface)]/90"
@@ -87,7 +91,9 @@ export function PropertyGallery({ images = [], propertyName = "Property" }) {
               key={image.publicId || idx}
               type="button"
               onClick={() => setSelectedIndex(idx)}
-              aria-label={`View photo ${idx + 1}`}
+              aria-label={t("public.propertyDetail.viewPhoto", {
+                index: idx + 1,
+              })}
               className={cn(
                 "relative aspect-[16/10] cursor-pointer overflow-hidden rounded-lg border bg-[var(--surface-muted)] transition-all",
                 idx === safeIndex

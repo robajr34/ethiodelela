@@ -3,13 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Building2, Mail, MapPin, Phone, ShieldPlus, UserRound} from "lucide-react";
-import {
-  BROKER_CONTACT,
-  SITE_DESCRIPTION,
-  SITE_NAME,
-} from "@/constants/app.constants";
+import { BROKER_CONTACT, SITE_NAME } from "@/constants/app.constants";
 import { AUTH_ROUTES, PUBLIC_ROUTES } from "@/constants/routes.constants";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/hooks/useLanguage";
 import authApi from "@/services/auth.api";
 import { formatPhoneForTel } from "@/utils/format.utils";
 
@@ -17,6 +14,7 @@ const ADMIN_CONFIGURED_STORAGE_KEY = "ethiodelala_admin_configured";
 
 export function Footer() {
   const { isAuthenticated, isInitializing } = useAuth();
+  const { t } = useLanguage();
   const [setupRequired, setSetupRequired] = useState(false);
 
   useEffect(() => {
@@ -85,18 +83,18 @@ export function Footer() {
                   {SITE_NAME}
                 </span>
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.16em] text-[#B48C58]">
-                  Ethiopian Property Brokerage
+                  {t("public.footer.brandSubtitle")}
                 </span>
               </div>
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-[#E6E8E7]/75">
-              {SITE_DESCRIPTION}
+              {t("public.siteDescription")}
             </p>
           </div>
 
           <div className="md:col-span-3">
             <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B48C58]">
-              Explore
+              {t("public.footer.exploreTitle")}
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
@@ -104,7 +102,7 @@ export function Footer() {
                   href={PUBLIC_ROUTES.PROPERTIES}
                   className="text-[#E6E8E7]/85 transition-colors hover:text-[#B48C58]"
                 >
-                  Browse Properties
+                  {t("public.footer.browseProperties")}
                 </Link>
               </li>
               <li>
@@ -112,7 +110,7 @@ export function Footer() {
                   href={PUBLIC_ROUTES.CATEGORIES}
                   className="text-[#E6E8E7]/85 transition-colors hover:text-[#B48C58]"
                 >
-                  Property Categories
+                  {t("public.footer.propertyCategories")}
                 </Link>
               </li>
               <li>
@@ -120,7 +118,7 @@ export function Footer() {
                   href={PUBLIC_ROUTES.ABOUT}
                   className="text-[#E6E8E7]/85 transition-colors hover:text-[#B48C58]"
                 >
-                  About the Brokerage
+                  {t("public.footer.aboutBrokerage")}
                 </Link>
               </li>
               <li>
@@ -128,7 +126,7 @@ export function Footer() {
                   href={PUBLIC_ROUTES.CONTACT}
                   className="text-[#E6E8E7]/85 transition-colors hover:text-[#B48C58]"
                 >
-                  Contact Broker
+                  {t("public.footer.contactBroker")}
                 </Link>
               </li>
             </ul>
@@ -136,7 +134,7 @@ export function Footer() {
 
           <div className="md:col-span-4">
             <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B48C58]">
-              Brokerage Office
+              {t("public.footer.officeTitle")}
             </h3>
             <ul className="mt-4 space-y-3 text-sm text-[#E6E8E7]/85">
               {BROKER_CONTACT.FULL_NAME && (
@@ -179,17 +177,17 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[#223D49] pt-6 text-xs text-[#E6E8E7]/65 sm:flex-row">
           <p>
-            © {new Date().getFullYear()} {SITE_NAME}. All rights reserved.
+            {t("public.footer.copyright", { year: new Date().getFullYear() })}
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <span>Direct single-broker real estate service in Ethiopia.</span>
+            <span>{t("public.footer.serviceLine")}</span>
             {showCreateAdminLink && (
               <Link
                 href={AUTH_ROUTES.SETUP_ADMIN}
                 className="inline-flex items-center gap-1.5 font-medium text-[#B48C58] transition-colors hover:text-white hover:underline"
               >
                 <ShieldPlus className="h-3.5 w-3.5" />
-                <span>Create Admin Account</span>
+                <span>{t("public.footer.createAdminAccount")}</span>
               </Link>
             )}
           </div>

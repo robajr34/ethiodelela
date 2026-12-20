@@ -1,36 +1,51 @@
 import { z } from "zod";
+import { SUPPORTED_LANGUAGES } from "@/constants/app.constants";
+import { getTranslation } from "@/constants/translations";
 
-export const loginSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "Email is required.")
-    .email("Please enter a valid email address."),
-  password: z.string().min(1, "Password is required."),
-});
+const defaultTranslate = (key) => getTranslation(SUPPORTED_LANGUAGES.EN, key);
 
-export const initialSetupSchema = z.object({
-  firstName: z
-    .string()
-    .trim()
-    .min(2, "First name must be at least 2 characters.")
-    .max(50, "First name cannot exceed 50 characters."),
-  lastName: z
-    .string()
-    .trim()
-    .min(2, "Last name must be at least 2 characters.")
-    .max(50, "Last name cannot exceed 50 characters."),
-  email: z
-    .string()
-    .trim()
-    .email("Please enter a valid email address.")
-    .max(100, "Email cannot exceed 100 characters."),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters.")
-    .max(72, "Password cannot exceed 72 characters."),
-  setupSecret: z.string().trim().min(1, "Setup secret is required."),
-});
+export function buildLoginSchema(t = defaultTranslate) {
+  return z.object({
+    email: z
+      .string()
+      .trim()
+      .min(1, t("validation.emailRequired"))
+      .email(t("validation.invalidEmail")),
+    password: z.string().min(1, t("validation.passwordRequired")),
+  });
+}
+
+export function buildInitialSetupSchema(t = defaultTranslate) {
+  return z.object({
+    firstName: z
+      .string()
+      .trim()
+      .min(2, t("validation.firstNameMin"))
+      .max(50, t("validation.firstNameMax")),
+    lastName: z
+      .string()
+      .trim()
+      .min(2, t("validation.lastNameMin"))
+      .max(50, t("validation.lastNameMax")),
+    email: z
+      .string()
+      .trim()
+      .email(t("validation.invalidEmail"))
+      .max(100, t("validation.emailMax")),
+    password: z
+      .string()
+      .min(8, t("validation.passwordMin"))
+      .max(72, t("validation.passwordMax")),
+    setupSecret: z
+      .string()
+      .trim()
+      .min(1, t("validation.setupSecretRequired")),
+  });
+}
+
+export const loginSchema = buildLoginSchema();
+
+export const initialSetupSchema = buildInitialSetupSchema();
 
 export const changePasswordSchema = z
   .object({
